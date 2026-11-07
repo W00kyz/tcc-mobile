@@ -194,6 +194,8 @@ abstract final class AppStrings {
       'Você precisa estar no campus para iniciar.';
   static const String routeWorkdayOver = 'O expediente de hoje já terminou.';
   static const String routeStartNotOpenYet = 'O expediente ainda não abriu.';
+  static const String routeStartLocationOff =
+      'Ative a localização para iniciar a rota.';
   static const String routeFinishedButton = 'Rota finalizada';
   static String routeStartCountdown(Duration left) {
     final minutes = left.inMinutes.toString().padLeft(2, '0');
@@ -490,6 +492,9 @@ abstract final class AppStrings {
       'Localização o tempo todo (recomendada)';
   static const String permissionAlwaysWhy =
       'Continua registrando a rota mesmo com a tela bloqueada.';
+  static const String permissionsMissingSnack =
+      'Faltam permissões para o app funcionar. '
+      'Ative-as nas configurações do app.';
   static const String permissionsContinue = 'Continuar';
   static const String permissionsOpenSettings = 'Abrir configurações';
   static const String permissionsSettingsHint =

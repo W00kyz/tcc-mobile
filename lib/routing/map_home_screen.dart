@@ -11,6 +11,8 @@ import 'package:route_monitor/gamification/full_card_trigger.dart';
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/monitoring/collection_banner.dart';
 import 'package:route_monitor/monitoring/silence_banner.dart';
+import 'package:route_monitor/permissions/permission_providers.dart';
+import 'package:route_monitor/permissions/permission_states.dart';
 import 'package:route_monitor/routing/batch_allocation.dart';
 import 'package:route_monitor/routing/batch_card_model.dart';
 import 'package:route_monitor/routing/building_card_model.dart';
@@ -92,6 +94,10 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   /// Where the lane is lent to the stop flows; kept to give it back.
   late final HomeSnackbarLaneSlot _laneSlot;
 
+  /// Whether this mount already warned about a missing permission: once per
+  /// mount, so a later re-read of the states never repeats it.
+  bool _warnedAboutPermissions = false;
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +107,11 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     // without this the worker sees no dot until they tap "Minha posição".
     // Silent and without moving the camera — the worker asked for neither.
     unawaited(_readPosition());
+    ref.listenManual<AsyncValue<PermissionStates>>(
+      permissionStatesProvider,
+      (_, next) => _warnAboutMissingPermissions(next.value),
+      fireImmediately: true,
+    );
   }
 
   @override
@@ -128,7 +139,11 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     final dayAsync = ref.watch(myDayProvider);
     final day = dayAsync.value;
     final now = ref.read(startClockProvider)();
-    _startBar = startBarOf(day, deviceNow: now);
+    _startBar = startBarOf(
+      day,
+      deviceNow: now,
+      locationShared: ref.watch(locationSharingProvider).value ?? false,
+    );
     _rebuildWhenCountdownOpens(day, now);
     // Watched here so the automatic next-batch pull lives as long as the
     // screen does (spec §6.4), and its offline panel shows in the sheet.
@@ -244,6 +259,20 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       return startBarHeight(context, withCaption: _startBar?.caption != null);
     }
     return MediaQuery.paddingOf(context).bottom + _hiddenSheetReach;
+  }
+
+  /// One snackbar per mount when a required permission is off (the worker
+  /// took it back in the system settings); "always" is optional, so its
+  /// absence says nothing. Posted after the frame: the lane needs the
+  /// scaffold, which the first build has not laid out yet.
+  void _warnAboutMissingPermissions(PermissionStates? states) {
+    if (states == null || _warnedAboutPermissions) return;
+    _warnedAboutPermissions = true;
+    if (allRequiredGranted(states)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _lane.show(SnackKind.action, AppStrings.permissionsMissingSnack);
+    });
   }
 
   /// A new batch (or route) starts with no building highlighted: a

@@ -26,13 +26,18 @@ const Duration _countdownWindow = Duration(minutes: 5);
 ///
 ///     final a = startAvailability(day, deviceNow: DateTime.now());
 ///     // a.enabled == false, a.countdown == Duration(minutes: 4, seconds: 32)
+///
+/// Without [locationShared] the route cannot start either (nor resume): the
+/// hint says to turn the location on — unless the day gives no start anyway.
 StartAvailability startAvailability(
   MyDay day, {
   required DateTime deviceNow,
+  bool locationShared = true,
 }) {
   final route = day.route;
   final canStart = route == null || route.status == 'PAUSED';
   if (!day.serviceDay || !canStart) return _off(null);
+  if (!locationShared) return _off(AppStrings.routeStartLocationOff);
   if (day.fromSnapshot) return _on();
   if (day.workdayOver) return _off(AppStrings.routeWorkdayOver);
   // A paused route resumes whenever: the opening only holds a first start.

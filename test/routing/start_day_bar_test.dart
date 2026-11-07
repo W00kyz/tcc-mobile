@@ -7,6 +7,7 @@ import 'package:route_monitor/routing/route_providers.dart';
 import 'package:route_monitor/routing/route_repository.dart';
 import 'package:route_monitor/routing/start_availability.dart';
 
+import '../support/fake_location_presence.dart';
 import '../support/fake_route_repository.dart';
 import 'map_home_harness.dart';
 
@@ -115,6 +116,46 @@ void main() {
     // The countdown is over: no further tick reloads the day again.
     await tester.pump(const Duration(seconds: 10));
     expect(repository.fetchCount, 2);
+  });
+
+  testWidgets('start_button_label_is_the_location_reason_while_gps_is_off', (
+    tester,
+  ) async {
+    now = _opensAt;
+    await pumpHome(
+      tester,
+      homeWith(
+        FakeRouteRepository(_dayOpeningAt10()),
+        startClock: () => now,
+        locationPresence: FakeLocationPresence(),
+      ),
+    );
+
+    expect(_button(AppStrings.routeStartLocationOff), findsOneWidget);
+    expect(_isEnabled(tester, AppStrings.routeStartLocationOff), isFalse);
+    expect(_button(AppStrings.routeStartButton), findsNothing);
+  });
+
+  testWidgets('button_enables_when_location_comes_back', (tester) async {
+    now = _opensAt;
+    final presence = FakeLocationPresence();
+    await pumpHome(
+      tester,
+      homeWith(
+        FakeRouteRepository(_dayOpeningAt10()),
+        startClock: () => now,
+        locationPresence: presence,
+      ),
+    );
+    expect(_isEnabled(tester, AppStrings.routeStartLocationOff), isFalse);
+
+    presence
+      ..sharing = true
+      ..emitServiceChange();
+    await tester.pumpAndSettle();
+
+    expect(_button(AppStrings.routeStartLocationOff), findsNothing);
+    expect(_isEnabled(tester, AppStrings.routeStartButton), isTrue);
   });
 
   testWidgets('paused_route_shows_continuar_rota_enabled', (tester) async {

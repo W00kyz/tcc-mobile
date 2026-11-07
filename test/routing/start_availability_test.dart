@@ -127,6 +127,49 @@ void main() {
       expect(result.countdown, const Duration(minutes: 4, seconds: 32));
     });
 
+    test('disabled_while_location_is_not_shared_with_its_reason', () {
+      final result = startAvailability(
+        _day(),
+        deviceNow: _opensAt,
+        locationShared: false,
+      );
+
+      expect(result.enabled, isFalse);
+      expect(result.countdown, isNull);
+      expect(result.hint, AppStrings.routeStartLocationOff);
+    });
+
+    test('a_paused_route_also_needs_location', () {
+      final paused = routeWith(status: 'PAUSED', stops: const []);
+
+      final result = startAvailability(
+        _day(route: paused),
+        deviceNow: _opensAt,
+        locationShared: false,
+      );
+
+      expect(result.enabled, isFalse);
+      expect(result.hint, AppStrings.routeStartLocationOff);
+    });
+
+    test('location_check_does_not_apply_on_a_non_service_day', () {
+      final off = startAvailability(
+        _day(serviceDay: false),
+        deviceNow: _opensAt,
+        locationShared: false,
+      );
+      final done = startAvailability(
+        _day(
+          route: routeWith(status: 'DONE', stops: const []),
+        ),
+        deviceNow: _opensAt,
+        locationShared: false,
+      );
+
+      expect(off.hint, isNull);
+      expect(done.hint, isNull);
+    });
+
     test('disabled_after_the_workday', () {
       final result = startAvailability(
         _day(workdayOver: true),

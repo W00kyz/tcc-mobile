@@ -728,8 +728,11 @@ class _Fixture {
         evidenceApiProvider.overrideWithValue(evidenceApi),
         routeRepositoryProvider.overrideWithValue(routeApi),
         locationServiceProvider.overrideWithValue(_FakeLocationService()),
-        // The home's dot feed: never the real Geolocator streams.
-        locationPresenceProvider.overrideWithValue(FakeLocationPresence()),
+        // The home's dot feed (sharing: the start button needs it): never the
+        // real Geolocator streams.
+        locationPresenceProvider.overrideWithValue(
+          FakeLocationPresence(sharing: true),
+        ),
         // The map reads the GPS as it opens, so the live first leg asks the
         // server for its path: a fake, never the real Dio client.
         approachApiProvider.overrideWithValue(FakeApproachApi()),

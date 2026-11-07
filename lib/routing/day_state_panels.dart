@@ -42,11 +42,16 @@ typedef StartBarContent = ({
 /// The start bar a day shows instead of a sheet — no route yet on a service
 /// day ("Iniciar rota"), or a paused route ("Continuar rota" under its
 /// reason) — else null (a sheet shows). The button is disabled out of
-/// working hours (spec §2), with the reason as its label.
+/// working hours (spec §2) and while the location is not [locationShared],
+/// with the reason as its label.
 ///
 ///     final bar = startBarOf(day, deviceNow: DateTime.now());
 ///     // (label: 'Continuar rota', caption: 'Motivo: …', availability: …)
-StartBarContent? startBarOf(MyDay? day, {required DateTime deviceNow}) {
+StartBarContent? startBarOf(
+  MyDay? day, {
+  required DateTime deviceNow,
+  bool locationShared = true,
+}) {
   if (day == null) return null;
   final route = day.route;
   final label = switch (route?.status) {
@@ -55,7 +60,11 @@ StartBarContent? startBarOf(MyDay? day, {required DateTime deviceNow}) {
     _ => null,
   };
   if (label == null) return null;
-  final availability = startAvailability(day, deviceNow: deviceNow);
+  final availability = startAvailability(
+    day,
+    deviceNow: deviceNow,
+    locationShared: locationShared,
+  );
   return (
     label: availability.hint ?? label,
     caption: pausedCaption(route?.latestReleaseReason),
