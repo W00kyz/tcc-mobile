@@ -128,9 +128,25 @@ class _FakePermissions implements PermissionPort {
   }
 
   @override
-  Future<void> requestNotifications() async {
+  Future<bool> requestNotifications() async {
     calls.add('requestNotifications');
+    return true;
   }
+
+  @override
+  Future<bool> isWhileInUseGranted() async => grantsWhileInUse;
+
+  @override
+  Future<bool> isCameraGranted() async => true;
+
+  @override
+  Future<bool> requestCamera() async => true;
+
+  @override
+  Future<bool> isNotificationsGranted() async => true;
+
+  @override
+  Future<void> openSettings() async {}
 }
 
 class _RecordingPrompts implements LocationModePrompts {

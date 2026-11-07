@@ -21,14 +21,31 @@ abstract class PermissionPort {
   /// prompt when it already was.
   Future<bool> requestWhileInUse();
 
+  /// Whether "while in use" location is granted now, without asking.
+  Future<bool> isWhileInUseGranted();
+
   Future<bool> isAlwaysGranted();
 
   /// Asks for "always" location; true when granted.
   Future<bool> requestAlways();
 
+  /// Whether the camera (QR reading, evidence photos) is granted now.
+  Future<bool> isCameraGranted();
+
+  /// Asks for the camera; true when granted.
+  Future<bool> requestCamera();
+
+  /// Whether notifications are granted now, without asking.
+  Future<bool> isNotificationsGranted();
+
   /// Android 13+: the silence warning and the service notice are
-  /// notifications, which need their own runtime permission.
-  Future<void> requestNotifications();
+  /// notifications, which need their own runtime permission. True when
+  /// granted.
+  Future<bool> requestNotifications();
+
+  /// Opens the app's page in the system settings, where a permission the OS
+  /// no longer prompts for can be turned on.
+  Future<void> openSettings();
 }
 
 /// What the worker reads around the "always" request.

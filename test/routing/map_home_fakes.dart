@@ -508,20 +508,37 @@ class FakeEvidenceApi implements EvidenceApi {
       syncedItems;
 }
 
-/// Location permissions as the device would answer them: "while in use"
-/// granted, "always" as the test says.
+/// Permissions as the device would answer them: everything granted by
+/// default, "always" as the test says, and fields to deny the rest.
 class FakePermissions implements PermissionPort {
-  FakePermissions({this.grantsAlways = false});
+  FakePermissions({
+    this.grantsAlways = false,
+    this.whileInUseGranted = true,
+    this.cameraGranted = true,
+    this.notificationsGranted = true,
+    this.grantsCamera = true,
+  });
 
   @override
   bool get supportsBackground => true;
 
   final bool grantsAlways;
+  bool whileInUseGranted;
+  bool cameraGranted;
+  bool notificationsGranted;
+
+  /// What the OS answers to the camera request.
+  final bool grantsCamera;
   bool _always = false;
   int alwaysRequests = 0;
+  int cameraRequests = 0;
+  int settingsOpened = 0;
 
   @override
-  Future<bool> requestWhileInUse() async => true;
+  Future<bool> requestWhileInUse() async => whileInUseGranted;
+
+  @override
+  Future<bool> isWhileInUseGranted() async => whileInUseGranted;
 
   @override
   Future<bool> isAlwaysGranted() async => _always;
@@ -533,7 +550,22 @@ class FakePermissions implements PermissionPort {
   }
 
   @override
-  Future<void> requestNotifications() async {}
+  Future<bool> isCameraGranted() async => cameraGranted;
+
+  @override
+  Future<bool> requestCamera() async {
+    cameraRequests++;
+    return cameraGranted = grantsCamera;
+  }
+
+  @override
+  Future<bool> isNotificationsGranted() async => notificationsGranted;
+
+  @override
+  Future<bool> requestNotifications() async => notificationsGranted;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
 }
 
 /// permission_handler failing on the platform side (e.g. a request already
@@ -547,13 +579,28 @@ class ThrowingPermissions implements PermissionPort {
       throw PlatformException(code: 'ERROR_ALREADY_REQUESTING_PERMISSIONS');
 
   @override
+  Future<bool> isWhileInUseGranted() async => false;
+
+  @override
   Future<bool> isAlwaysGranted() async => false;
 
   @override
   Future<bool> requestAlways() async => false;
 
   @override
-  Future<void> requestNotifications() async {}
+  Future<bool> isCameraGranted() async => false;
+
+  @override
+  Future<bool> requestCamera() async => false;
+
+  @override
+  Future<bool> isNotificationsGranted() async => false;
+
+  @override
+  Future<bool> requestNotifications() async => false;
+
+  @override
+  Future<void> openSettings() async {}
 }
 
 /// A device that never saw a stop released.

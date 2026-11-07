@@ -20,6 +20,10 @@ class PermissionHandlerPort implements PermissionPort {
       (await Permission.locationWhenInUse.request()).isGranted;
 
   @override
+  Future<bool> isWhileInUseGranted() async =>
+      (await Permission.locationWhenInUse.status).isGranted;
+
+  @override
   Future<bool> isAlwaysGranted() async =>
       supportsBackground && (await Permission.locationAlways.status).isGranted;
 
@@ -29,7 +33,25 @@ class PermissionHandlerPort implements PermissionPort {
       (await Permission.locationAlways.request()).isGranted;
 
   @override
-  Future<void> requestNotifications() => Permission.notification.request();
+  Future<bool> isCameraGranted() async =>
+      (await Permission.camera.status).isGranted;
+
+  @override
+  Future<bool> requestCamera() async =>
+      (await Permission.camera.request()).isGranted;
+
+  @override
+  Future<bool> isNotificationsGranted() async =>
+      (await Permission.notification.status).isGranted;
+
+  @override
+  Future<bool> requestNotifications() async =>
+      (await Permission.notification.request()).isGranted;
+
+  @override
+  Future<void> openSettings() async {
+    await openAppSettings();
+  }
 }
 
 /// [LocationModePrompts] as two plain dialogs over [context].
