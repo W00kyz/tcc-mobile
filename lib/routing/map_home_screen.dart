@@ -102,10 +102,13 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   void initState() {
     super.initState();
     _laneSlot = ref.read(homeSnackbarLaneProvider)..attach(_lane);
-    // The dot as the map opens: the position reporter only reads the GPS
-    // once a route is in progress, and then a full interval later, so
+    // The dot as the map opens: with a route in progress the feed is off
+    // and the position reporter only reads the GPS a full interval later, so
     // without this the worker sees no dot until they tap "Minha posição".
     // Silent and without moving the camera — the worker asked for neither.
+    // IMPORTANT: [_readPosition] reads only while the location is shared; the
+    // service would otherwise ask the OS for the permission, and the map
+    // only ever warns about a missing one.
     unawaited(_readPosition());
     ref.listenManual<AsyncValue<PermissionStates>>(
       permissionStatesProvider,
@@ -562,9 +565,13 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     _map.move(position, _map.camera.zoom);
   }
 
-  /// One GPS read into the worker's dot; null when there is none now.
+  /// One GPS read into the worker's dot; null when there is none now, and
+  /// without reading when the location is not shared: the service would ask
+  /// the OS for the permission, which the map never does.
   Future<LatLng?> _readPosition() async {
     try {
+      if (!await ref.read(locationPresenceProvider).isSharing()) return null;
+      if (!mounted) return null;
       final here = await ref
           .read(locationServiceProvider)
           .getCurrentPosition(purpose: LocationPurpose.tracking);

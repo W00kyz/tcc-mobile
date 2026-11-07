@@ -120,10 +120,18 @@ class InMemorySyncMetaStore implements SyncMetaStore {
 /// GPS as it opens, and a fix far from the building would gate every scan
 /// (`isNearBuilding`) in tests that are not about distance.
 class FakeLocationService implements LocationService {
+  /// How many reads were asked of the (real) service: the real one asks the
+  /// OS for the permission when it is denied, so a screen that must only
+  /// warn never reads.
+  int reads = 0;
+
   @override
   Future<Coordinates> getCurrentPosition({
     required LocationPurpose purpose,
-  }) async => const Coordinates(latitude: -7.21, longitude: -35.91);
+  }) async {
+    reads++;
+    return const Coordinates(latitude: -7.21, longitude: -35.91);
+  }
 }
 
 /// GPS is unavailable (e.g. a basement, RF29/RNF13) — every failure shape
