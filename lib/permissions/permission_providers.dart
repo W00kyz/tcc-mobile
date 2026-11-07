@@ -35,16 +35,32 @@ class PermissionStatesNotifier extends AsyncNotifier<PermissionStates> {
     return readPermissionStates(ref.watch(permissionPortProvider));
   }
 
-  /// Asks the OS for [permission], then reads every state again.
+  /// Asks the OS for [permission], then reads every state again — also when
+  /// the request fails (the plugin throwing), which the caller still sees.
   Future<void> request(AppPermission permission) async {
-    await requestPermission(ref.read(permissionPortProvider), permission);
-    await refresh();
+    try {
+      await requestPermission(ref.read(permissionPortProvider), permission);
+    } finally {
+      await refresh();
+    }
   }
 
-  /// Reads every state again from the OS.
+  /// Reads every state again from the OS. A failed read (the plugin
+  /// throwing) keeps the state as it was: refresh runs unawaited on resume,
+  /// so a throw would be an unhandled zone error. With no state yet, the
+  /// first read (the build) is still in flight or already holds its own
+  /// error, so nothing is set here either.
   Future<void> refresh() async {
-    final states = await readPermissionStates(ref.read(permissionPortProvider));
-    state = AsyncData(states);
+    try {
+      final states = await readPermissionStates(
+        ref.read(permissionPortProvider),
+      );
+      if (ref.mounted) state = AsyncData(states);
+      // Deliberately broad: any failure of the platform read means "keep".
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
+      return;
+    }
   }
 }
 

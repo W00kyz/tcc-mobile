@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:route_monitor/monitoring/monitoring_providers.dart';
@@ -17,6 +18,30 @@ class _ControlledForeground extends AppInForeground {
   // A test double: the call reads as the lifecycle event it simulates.
   // ignore: use_setters_to_change_properties, avoid_positional_boolean_parameters
   void set(bool value) => state = value;
+}
+
+/// [FakePermissions] whose plugin can be made to fail, as permission_handler
+/// does on the platform side.
+class _FlakyPermissions extends FakePermissions {
+  _FlakyPermissions({super.cameraGranted});
+
+  bool readsThrow = false;
+
+  /// The camera request is granted by the OS and then the plugin fails.
+  bool requestThrows = false;
+
+  @override
+  Future<bool> isCameraGranted() {
+    if (readsThrow) throw PlatformException(code: 'read-failed');
+    return super.isCameraGranted();
+  }
+
+  @override
+  Future<bool> requestCamera() async {
+    if (!requestThrows) return super.requestCamera();
+    cameraGranted = true;
+    throw PlatformException(code: 'request-failed');
+  }
 }
 
 ProviderContainer _container(FakePermissions port, _ControlledForeground fg) {
@@ -82,6 +107,39 @@ void main() {
 
     final after = await container.read(permissionStatesProvider.future);
     expect(after[AppPermission.notifications], isTrue);
+  });
+
+  test('a_failing_read_on_resume_keeps_the_previous_states', () async {
+    final port = _FlakyPermissions(cameraGranted: false);
+    final fg = _ControlledForeground();
+    final container = _container(port, fg);
+    final before = await container.read(permissionStatesProvider.future);
+
+    fg.set(false);
+    port.readsThrow = true;
+    // Unawaited on resume: a throw here would be an unhandled zone error,
+    // which fails this test.
+    fg.set(true);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(container.read(permissionStatesProvider).value, before);
+  });
+
+  test('a_failing_request_still_reads_the_states_again', () async {
+    final port = _FlakyPermissions(cameraGranted: false)..requestThrows = true;
+    final container = _container(port, _ControlledForeground());
+    await container.read(permissionStatesProvider.future);
+
+    await expectLater(
+      container
+          .read(permissionStatesProvider.notifier)
+          .request(AppPermission.camera),
+      throwsA(isA<PlatformException>()),
+    );
+
+    final after = container.read(permissionStatesProvider).requireValue;
+    expect(after[AppPermission.camera], isTrue);
   });
 
   group('onboarding pending', () {
