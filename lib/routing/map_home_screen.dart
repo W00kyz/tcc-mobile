@@ -373,17 +373,28 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
           bottom: above + 16,
           child: Visibility(
             visible: !hasSheet || size <= kMapSheetInitial + 0.05,
-            child: FloatingActionButton(
-              heroTag: null,
-              backgroundColor: p.white,
-              foregroundColor: p.ink,
-              tooltip: AppStrings.myPositionTooltip,
-              onPressed: _locateMe,
-              child: const Icon(Icons.my_location),
-            ),
+            child: _recenterButton(p),
           ),
         );
       },
+    );
+  }
+
+  /// Centres on the worker's dot, so it works only while the location is
+  /// shared. A FloatingActionButton keeps its colours when disabled, so the
+  /// off look (opaque, flat, muted icon) is set by hand.
+  Widget _recenterButton(FieldPalette p) {
+    final sharing = ref.watch(locationSharingProvider).value ?? false;
+    return FloatingActionButton(
+      heroTag: null,
+      backgroundColor: sharing ? p.white : p.paper,
+      foregroundColor: sharing ? p.ink : p.muted,
+      elevation: sharing ? null : 0,
+      tooltip: sharing
+          ? AppStrings.myPositionTooltip
+          : AppStrings.myPositionOffTooltip,
+      onPressed: sharing ? _centerOnMe : null,
+      child: const Icon(Icons.my_location),
     );
   }
 
@@ -511,9 +522,9 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     ref.read(lastImpededStopProvider.notifier).clear();
   }
 
-  /// One GPS read, drawn as the worker's dot and centred on.
-  Future<void> _locateMe() async {
-    final position = await _readPosition();
+  /// Centres on the worker's dot; with none yet, one GPS read draws it first.
+  Future<void> _centerOnMe() async {
+    final position = ref.read(workerPositionProvider) ?? await _readPosition();
     if (!mounted) return;
     if (position == null) {
       _lane.show(SnackKind.action, AppStrings.routeLocationUnavailable);

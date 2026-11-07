@@ -587,6 +587,8 @@ abstract final class AppStrings {
   // --- map home (redesign §6.2, §6.10) ---
   static const String scanQrButton = 'Escanear QR';
   static const String myPositionTooltip = 'Minha posição';
+  static const String myPositionOffTooltip =
+      'Ative a localização para centralizar o mapa';
   static const String profileTooltip = 'Abrir perfil';
   static const String collectionChip = 'Coleta de localização ativa';
   static const String dayNoService = 'Hoje não tem serviço para você';
