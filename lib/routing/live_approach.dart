@@ -32,6 +32,9 @@ class WorkerPosition extends Notifier<LatLng?> {
   // A method, not a setter: reads as the action it is at the call site.
   // ignore: use_setters_to_change_properties
   void update(LatLng position) => state = position;
+
+  /// Drops the dot: the location is no longer shared.
+  void clear() => state = null;
 }
 
 /// The stop the live first leg walks to: the card's "Próxima parada" (the

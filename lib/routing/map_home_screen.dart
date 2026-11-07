@@ -22,6 +22,7 @@ import 'package:route_monitor/routing/floor_actions.dart';
 import 'package:route_monitor/routing/home_notices.dart';
 import 'package:route_monitor/routing/home_top_bar.dart';
 import 'package:route_monitor/routing/live_approach.dart';
+import 'package:route_monitor/routing/location_presence.dart';
 import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/released_cleanup.dart';
 import 'package:route_monitor/routing/route_providers.dart';
@@ -114,7 +115,10 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   @override
   Widget build(BuildContext context) {
     _clearSelectionOnNewBatch();
+    // The worker's dot follows the device as soon as the location is shared,
+    // even before the route starts.
     ref
+      ..watch(workerPositionFeedProvider)
       ..listen<String?>(lastStampedStopProvider, (_, stopId) {
         if (stopId != null) _onStamped(stopId);
       })

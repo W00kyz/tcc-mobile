@@ -1,0 +1,111 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:route_monitor/routing/live_approach.dart'
+    show workerPositionProvider;
+import 'package:route_monitor/routing/location_service.dart';
+import 'package:route_monitor/routing/route_providers.dart' show myDayProvider;
+import 'package:route_monitor/ui/app_foreground.dart';
+
+/// The device side of "is the worker sharing the location": the permission and
+/// the location service, plus the position stream the map dot follows. A seam
+/// so tests never reach the real GPS (a thin interface over Geolocator).
+///
+///     final sharing = await ref.read(locationPresenceProvider).isSharing();
+abstract class LocationPresence {
+  /// True when the permission is whileInUse or always and the service is on.
+  Future<bool> isSharing();
+
+  /// Fires when the device's location service is switched on or off.
+  Stream<void> get changes;
+
+  /// The `tracking` position stream: medium accuracy, 25 m distance filter.
+  Stream<Coordinates> positions();
+}
+
+// Real implementation. Only exercisable on a physical Android device (like
+// GeolocatorLocationService), so no unit test covers it.
+class GeolocatorLocationPresence implements LocationPresence {
+  @override
+  Future<bool> isSharing() async {
+    final permission = await Geolocator.checkPermission();
+    final granted =
+        permission == LocationPermission.whileInUse ||
+        permission == LocationPermission.always;
+    return granted && await Geolocator.isLocationServiceEnabled();
+  }
+
+  @override
+  Stream<void> get changes => Geolocator.getServiceStatusStream();
+
+  @override
+  Stream<Coordinates> positions() =>
+      Geolocator.getPositionStream(
+        locationSettings: locationSettingsFor(LocationPurpose.tracking),
+      ).map(
+        (position) => Coordinates(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
+      );
+}
+
+final locationPresenceProvider = Provider<LocationPresence>(
+  (ref) => GeolocatorLocationPresence(),
+);
+
+/// Whether the location is being shared: read when created, at every service
+/// change and again when the app returns to the foreground — the permission
+/// can change in the system settings while the app is away.
+///
+///     final sharing = ref.watch(locationSharingProvider).value ?? false;
+final locationSharingProvider = StreamProvider<bool>((ref) {
+  final presence = ref.watch(locationPresenceProvider);
+  // Watched so a resume re-runs the provider and reads the permission again.
+  ref.watch(appInForegroundProvider);
+  final controller = StreamController<bool>();
+  Future<void> emit() async {
+    final sharing = await presence.isSharing();
+    if (ref.mounted && !controller.isClosed) controller.add(sharing);
+  }
+
+  final subscription = presence.changes.listen((_) => unawaited(emit()));
+  ref.onDispose(() {
+    unawaited(subscription.cancel());
+    unawaited(controller.close());
+  });
+  unawaited(emit());
+  return controller.stream;
+});
+
+/// Moves the worker's dot with the device while the location is shared, the
+/// app is in the foreground and the route is not in progress — then the
+/// position reporter already feeds it from its own fixes (no second GPS
+/// loop). Clears the dot when sharing stops. Watch it from the home.
+///
+///     ref.watch(workerPositionFeedProvider);
+final workerPositionFeedProvider = Provider<void>((ref) {
+  // Not in build: Riverpod forbids writing a provider while one initializes.
+  ref.listen<AsyncValue<bool>>(locationSharingProvider, (_, next) {
+    if (next.value == false) {
+      ref.read(workerPositionProvider.notifier).clear();
+    }
+  });
+  final sharing = ref.watch(locationSharingProvider).value ?? false;
+  final foreground = ref.watch(appInForegroundProvider);
+  final inProgress = ref.watch(
+    myDayProvider.select((day) => day.value?.route?.status == 'IN_PROGRESS'),
+  );
+  if (!sharing || !foreground || inProgress) return;
+  final subscription = ref.read(locationPresenceProvider).positions().listen((
+    fix,
+  ) {
+    if (!ref.mounted) return;
+    ref
+        .read(workerPositionProvider.notifier)
+        .update(LatLng(fix.latitude, fix.longitude));
+  });
+  ref.onDispose(subscription.cancel);
+});

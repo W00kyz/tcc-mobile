@@ -27,6 +27,7 @@ import 'package:route_monitor/privacy/my_data_api.dart';
 import 'package:route_monitor/privacy/my_data_providers.dart';
 import 'package:route_monitor/routing/approach_api.dart';
 import 'package:route_monitor/routing/live_approach.dart';
+import 'package:route_monitor/routing/location_presence.dart';
 import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/map_home_screen.dart';
 import 'package:route_monitor/routing/route_providers.dart';
@@ -46,6 +47,7 @@ import '../appeals/fake_appeal_api.dart';
 import '../execution/location_gate_fakes.dart';
 import '../support/fake_connectivity.dart';
 import '../support/fake_day_log_store.dart';
+import '../support/fake_location_presence.dart';
 import '../support/fake_sync_notification_taps.dart';
 import '../support/in_memory_database.dart';
 import 'fake_approach_api.dart';
@@ -80,6 +82,7 @@ Widget homeWith(
   ApproachApi? approachApi,
   DateTime Function()? startClock,
   PersonalData? personalData,
+  LocationPresence? locationPresence,
 }) {
   final progress = stopProgressStore ?? FakeStopProgressStore();
   final store = localWriteStore ?? InMemoryLocalWriteStore();
@@ -107,6 +110,10 @@ Widget homeWith(
       ),
       locationServiceProvider.overrideWithValue(
         locationService ?? FakeLocationService(),
+      ),
+      // Sharing the location by default: never the real Geolocator.
+      locationPresenceProvider.overrideWithValue(
+        locationPresence ?? FakeLocationPresence(sharing: true),
       ),
       // A floor scan verifies its QR first: any `v1.<floor>.<n>.<sig>` here.
       qrVerifierProvider.overrideWithValue(FakeQrVerifier()),

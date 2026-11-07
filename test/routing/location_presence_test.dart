@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:route_monitor/routing/live_approach.dart';
+import 'package:route_monitor/routing/location_presence.dart';
+import 'package:route_monitor/routing/route_providers.dart';
+import 'package:route_monitor/routing/route_repository.dart';
+
+import '../support/fake_location_presence.dart';
+
+MyDay _day({String? routeStatus}) => MyDay(
+  serviceDay: true,
+  route: routeStatus == null
+      ? null
+      : RouteSummary(
+          id: 'r1',
+          fieldWorkerName: 'Ana',
+          routeDate: DateTime.utc(2026, 11, 6),
+          status: routeStatus,
+          startedAt: null,
+          currentBatch: 1,
+          stops: const [],
+        ),
+  positionIntervalSeconds: 30,
+  silenceWarningMinutes: 5,
+  silenceReleaseMinutes: 10,
+  serverTime: DateTime.utc(2026, 11, 6, 12),
+);
+
+/// Mounts a screen that watches the feed, as the home does, and returns the
+/// container to read the providers from.
+Future<ProviderContainer> _mount(
+  WidgetTester tester,
+  FakeLocationPresence presence, {
+  String? routeStatus,
+}) async {
+  addTearDown(presence.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        locationPresenceProvider.overrideWithValue(presence),
+        myDayProvider.overrideWith(
+          (ref) async => _day(routeStatus: routeStatus),
+        ),
+      ],
+      child: Consumer(
+        builder: (context, ref, _) {
+          ref.watch(workerPositionFeedProvider);
+          final sharing = ref.watch(locationSharingProvider).value;
+          return Text('sharing: $sharing', textDirection: TextDirection.ltr);
+        },
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return ProviderScope.containerOf(tester.element(find.byType(Consumer)));
+}
+
+LatLng? _dot(ProviderContainer container) =>
+    container.read(workerPositionProvider);
+
+/// Walks the states the platform walks (the listener asserts the order).
+Future<void> _lifecycle(WidgetTester tester, AppLifecycleState target) async {
+  final path = target == AppLifecycleState.paused
+      ? [AppLifecycleState.inactive, AppLifecycleState.hidden, target]
+      : [AppLifecycleState.hidden, AppLifecycleState.inactive, target];
+  // Two pumps: the listener's rebuild, then the async read it triggers.
+  // ignore: cascade_invocations
+  path.forEach(tester.binding.handleAppLifecycleStateChanged);
+  await tester.pump();
+  await tester.pump();
+}
+
+void main() {
+  group('locationSharingProvider', () {
+    testWidgets('sharing_starts_true_when_the_presence_says_so', (
+      tester,
+    ) async {
+      await _mount(tester, FakeLocationPresence(sharing: true));
+
+      expect(find.text('sharing: true'), findsOneWidget);
+    });
+
+    testWidgets('sharing_turns_false_when_the_service_is_switched_off', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      await _mount(tester, presence);
+
+      presence
+        ..sharing = false
+        ..emitServiceChange();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('sharing: false'), findsOneWidget);
+    });
+
+    testWidgets('sharing_is_read_again_when_the_app_resumes', (tester) async {
+      final presence = FakeLocationPresence(sharing: true);
+      await _mount(tester, presence);
+
+      await _lifecycle(tester, AppLifecycleState.paused);
+      // The permission is revoked in the system settings while away.
+      presence.sharing = false;
+      await _lifecycle(tester, AppLifecycleState.resumed);
+
+      expect(find.text('sharing: false'), findsOneWidget);
+    });
+  });
+
+  group('workerPositionFeedProvider', () {
+    testWidgets('feed_moves_the_worker_dot_while_sharing_without_a_route', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      final container = await _mount(tester, presence);
+
+      presence.emitPosition(-7.21, -35.91);
+      await tester.pump();
+
+      expect(_dot(container), const LatLng(-7.21, -35.91));
+    });
+
+    testWidgets('feed_clears_the_dot_when_sharing_stops', (tester) async {
+      final presence = FakeLocationPresence(sharing: true);
+      final container = await _mount(tester, presence);
+      presence.emitPosition(-7.21, -35.91);
+      await tester.pump();
+
+      presence
+        ..sharing = false
+        ..emitServiceChange();
+      await tester.pump();
+      await tester.pump();
+
+      expect(_dot(container), isNull);
+    });
+
+    testWidgets('feed_stays_off_while_the_route_is_in_progress', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      final container = await _mount(
+        tester,
+        presence,
+        routeStatus: 'IN_PROGRESS',
+      );
+
+      expect(presence.positionListens, 0);
+      presence.emitPosition(-7.21, -35.91);
+      await tester.pump();
+      expect(_dot(container), isNull);
+    });
+
+    testWidgets('feed_cancels_its_subscription_in_the_background', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      await _mount(tester, presence);
+      expect(presence.positionListens, 1);
+
+      await _lifecycle(tester, AppLifecycleState.paused);
+
+      expect(presence.positionListens, 0);
+    });
+  });
+}

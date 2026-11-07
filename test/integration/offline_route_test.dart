@@ -31,6 +31,7 @@ import 'package:route_monitor/local/local_write_store.dart';
 import 'package:route_monitor/local/released_stop_store.dart';
 import 'package:route_monitor/local/stop_progress_store.dart';
 import 'package:route_monitor/routing/live_approach.dart';
+import 'package:route_monitor/routing/location_presence.dart';
 import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/map_home_screen.dart';
 import 'package:route_monitor/routing/route_providers.dart';
@@ -47,6 +48,7 @@ import '../appeals/fake_appeal_api.dart';
 import '../routing/fake_approach_api.dart';
 import '../routing/map_home_harness.dart' show slotOf, tapPin;
 import '../routing/no_tiles_tile_provider.dart';
+import '../support/fake_location_presence.dart';
 import '../support/fake_sync_notification_taps.dart';
 import '../support/in_memory_database.dart';
 
@@ -726,6 +728,8 @@ class _Fixture {
         evidenceApiProvider.overrideWithValue(evidenceApi),
         routeRepositoryProvider.overrideWithValue(routeApi),
         locationServiceProvider.overrideWithValue(_FakeLocationService()),
+        // The home's dot feed: never the real Geolocator streams.
+        locationPresenceProvider.overrideWithValue(FakeLocationPresence()),
         // The map reads the GPS as it opens, so the live first leg asks the
         // server for its path: a fake, never the real Dio client.
         approachApiProvider.overrideWithValue(FakeApproachApi()),
