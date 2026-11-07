@@ -397,7 +397,7 @@ void main() {
   );
 
   group('a release that closes the route (spec §7.2–§7.4)', () {
-    /// A button of the device entry on `/recursos` — not the snackbar's
+    /// A button of the device entry on `/contestacoes` — not the snackbar's
     /// action of the same name.
     Finder entryButton(String label) => find.descendant(
       of: find.byType(ReleasedStopEntry),
@@ -477,7 +477,7 @@ void main() {
     testWidgets(
       'silence frees every live stop and pauses the route: the parked '
       'check-in, and the check-out held behind it, are appealed from '
-      '/recursos and leave the device',
+      '/contestacoes and leave the device',
       (tester) async {
         final fixture = await _Fixture.create();
         addTearDown(fixture.dispose);
@@ -510,7 +510,7 @@ void main() {
         final held = await fixture.store.unsyncedForRoute(_routeId);
         expect(held.single.kind, PendingOpKind.checkOut);
         // A paused day draws no sync slot (only "Continuar rota" and why): the
-        // blocked-sync screen is out of reach, so /recursos is the way out.
+        // blocked-sync screen is out of reach, so /contestacoes is the way out.
         expect(find.text(AppStrings.dayResumeButton), findsOneWidget);
         expect(find.byTooltip(AppStrings.routeSyncBlockedBanner), findsNothing);
         // The snackbar offered the appeal too; this test takes the other
@@ -546,7 +546,7 @@ void main() {
           fixture.executionApi.scannedAtArgs.single.millisecondsSinceEpoch,
         );
         await expectStop1GoneAndAllSynced(fixture, execution);
-        // Back on /recursos, the device entry is gone.
+        // Back on /contestacoes, the device entry is gone.
         expect(find.byType(AppealFormScreen), findsNothing);
         expect(find.text(AppStrings.appealsLocalTitle), findsNothing);
       },
@@ -554,7 +554,7 @@ void main() {
 
     testWidgets(
       'the end of the day closes the route and the release can no longer be '
-      'appealed: from /recursos the worker discards the parked stop',
+      'appealed: from /contestacoes the worker discards the parked stop',
       (tester) async {
         final fixture = await _Fixture.create();
         addTearDown(fixture.dispose);
@@ -757,7 +757,7 @@ class _Fixture {
       container.read(releasedStopStoreProvider);
   AppDatabase get _db => container.read(appDatabaseProvider);
 
-  /// The map home as the app routes it, `/recursos` included.
+  /// The map home as the app routes it, `/contestacoes` included.
   Widget app() {
     final router = GoRouter(
       routes: [
@@ -766,7 +766,10 @@ class _Fixture {
           builder: (_, _) =>
               MapHomeScreen(mapTileProvider: NoTilesTileProvider()),
         ),
-        GoRoute(path: '/recursos', builder: (_, _) => const AppealsScreen()),
+        GoRoute(
+          path: '/contestacoes',
+          builder: (_, _) => const AppealsScreen(),
+        ),
         GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
       ],
     );

@@ -160,7 +160,7 @@ class _AppealFormScreenState extends ConsumerState<AppealFormScreen> {
       // The stop already has an appeal on record: the parked data is moot.
       if (refusal.reasonCode == 'ALREADY_APPEALED') return message;
       // Any other refusal keeps the data: the worker may discard it from
-      // `/recursos` or the blocked list.
+      // `/contestacoes` or the blocked list.
       _fail(message);
       return null;
       // Deliberately broad: a network failure, or a refusal body that does

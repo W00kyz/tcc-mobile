@@ -212,7 +212,7 @@ class _NotificationsBell extends ConsumerWidget {
     final button = IconButton(
       icon: const Icon(Icons.notifications_outlined),
       tooltip: AppStrings.routeNotificationsTooltip,
-      onPressed: () => Navigator.of(context).push(
+      onPressed: () => Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
       ),
     );

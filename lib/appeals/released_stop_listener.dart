@@ -16,7 +16,7 @@ import 'package:route_monitor/ui/snackbar_lane.dart';
 /// Listens for the stops the sync worker finds released (spec
 /// 2026-10-20-alocacao-automatica §7.5). Each refreshes the appeals badge;
 /// an appealable one shows "Estes pontos foram liberados — você pode
-/// recorrer." with "Recorrer", which opens the pre-filled appeal — or the
+/// contestar." with "Contestar", which opens the pre-filled appeal — or the
 /// appeals list when several stops wait for one. A reload of the day also
 /// refreshes the badge: the server may have released points meanwhile.
 ///
@@ -74,7 +74,7 @@ class ReleasedStopListener extends ConsumerWidget {
         if (notice.appealable) notice,
     ];
     if (!context.mounted) return;
-    final navigator = Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     if (notices.length != 1) {
       await navigator.push(
         MaterialPageRoute<void>(builder: (_) => const AppealsScreen()),

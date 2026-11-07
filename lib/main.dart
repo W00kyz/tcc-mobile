@@ -14,6 +14,7 @@ import 'package:route_monitor/privacy/consent_screen.dart';
 import 'package:route_monitor/privacy/my_data_screen.dart';
 import 'package:route_monitor/routing/map_home_screen.dart';
 import 'package:route_monitor/sync/sync_triggers.dart';
+import 'package:route_monitor/ui/app_shell.dart';
 import 'package:route_monitor/ui/app_theme.dart';
 
 void main() {
@@ -82,17 +83,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/consentimento',
         builder: (context, state) => const ConsentScreen(),
       ),
-      GoRoute(
-        path: '/rota',
-        builder: (context, state) => const MapHomeScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/rota',
+                builder: (context, state) => const MapHomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/contestacoes',
+                builder: (context, state) => const AppealsScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/meus-dados',
         builder: (context, state) => const MyDataScreen(),
-      ),
-      GoRoute(
-        path: '/recursos',
-        builder: (context, state) => const AppealsScreen(),
       ),
       GoRoute(
         path: '/perfil',

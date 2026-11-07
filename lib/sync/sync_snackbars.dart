@@ -144,7 +144,7 @@ class _SyncSnackbarsState extends ConsumerState<SyncSnackbars> {
 
   void _openBlockedFor(String routeId) {
     unawaited(
-      Navigator.of(context).push(
+      Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
           builder: (_) => BlockedSyncScreen(routeId: routeId),
         ),

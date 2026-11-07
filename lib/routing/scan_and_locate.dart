@@ -28,11 +28,12 @@ Future<ScanResult?> scanAndLocate(
   WidgetRef ref,
   ScanContext scanContext,
 ) async {
-  final rawValue = await Navigator.of(context).push<String>(
-    MaterialPageRoute<String>(
-      builder: (_) => ScanScreen(context: scanContext),
-    ),
-  );
+  final rawValue = await Navigator.of(context, rootNavigator: true)
+      .push<String>(
+        MaterialPageRoute<String>(
+          builder: (_) => ScanScreen(context: scanContext),
+        ),
+      );
   if (rawValue == null || !context.mounted) return null;
 
   final coordinates = await tryGetPosition(context, ref);

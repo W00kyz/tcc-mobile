@@ -6,7 +6,7 @@ import 'package:route_monitor/appeals/appeal_providers.dart';
 import 'package:route_monitor/l10n/strings.dart';
 
 /// One released stop this device still holds data for (spec
-/// 2026-10-20-alocacao-automatica §7.5), with the two ways out: "Recorrer"
+/// 2026-10-20-alocacao-automatica §7.5), with the two ways out: "Contestar"
 /// while the worker may still appeal, and "Descartar" always — so a release
 /// refused, expired or simply not appealed never strands its data. Neither
 /// needs today's route: the stop id and the notice are all they use.
@@ -29,7 +29,7 @@ class ReleasedStopEntry extends ConsumerWidget {
   /// The server's `release_reason`; null when the device has no notice.
   final String? releaseReason;
 
-  /// Whether to offer "Recorrer" (it also needs [releaseReason]).
+  /// Whether to offer "Contestar" (it also needs [releaseReason]).
   final bool canAppeal;
 
   /// Forwarded to the appeal form when known.
@@ -79,7 +79,7 @@ class ReleasedStopEntry extends ConsumerWidget {
 
   /// The appeal form clears the stop itself once the appeal is on record.
   Future<void> _appeal(BuildContext context, String reason) =>
-      Navigator.of(context).push(
+      Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<bool>(
           builder: (_) => AppealFormScreen(
             routeStopId: routeStopId,

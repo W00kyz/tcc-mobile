@@ -105,7 +105,7 @@ void main() {
     expect(find.text(AppStrings.approvalPendingMessage), findsOneWidget);
   });
 
-  testWidgets('"/recursos" opens the appeals of an approved worker', (
+  testWidgets('"/contestacoes" opens the appeals of an approved worker', (
     tester,
   ) async {
     final container = ProviderContainer(
@@ -118,7 +118,7 @@ void main() {
     );
     addTearDown(container.dispose);
     // Straight there: the route screen on the way would reach the network.
-    final router = container.read(routerProvider)..go('/recursos');
+    final router = container.read(routerProvider)..go('/contestacoes');
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -129,8 +129,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppealsScreen), findsOneWidget);
+    // The root of its tab: nothing to go back to.
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(
-      appRedirect(_worker(_pending), '/recursos'),
+      appRedirect(_worker(_pending), '/contestacoes'),
       '/aguardando-aprovacao',
     );
   });

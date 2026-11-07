@@ -30,7 +30,7 @@ final releasedStopStoreProvider = Provider<ReleasedStopStore>(
 
 /// The latest stop the sync worker found released — each new one replaces
 /// the last, so a listener hears every first-time release (the route
-/// screen's "Recorrer" snackbar). Null until the first.
+/// screen's "Contestar" snackbar). Null until the first.
 final stopReleaseAnnouncementsProvider =
     NotifierProvider<StopReleaseAnnouncements, StopRelease?>(
       StopReleaseAnnouncements.new,

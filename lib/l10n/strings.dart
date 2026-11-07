@@ -340,7 +340,7 @@ abstract final class AppStrings {
   static String blockedSyncRowLabel(String kind, String reference) =>
       '$kind — $reference';
 
-  // --- released stops with local data: blocked sync screen and /recursos
+  // --- released stops with local data: blocked sync screen and /contestacoes
   // (alocação automática §7.5) ---
   static const String releasedStopAppealButton = 'Contestar';
   static const String releasedStopDiscardButton = 'Descartar';
@@ -366,6 +366,10 @@ abstract final class AppStrings {
   static const String impedimentReasonSiteRefusal = 'Recusa do local';
   static const String impedimentReasonHealthIssue = 'Problema de saúde';
   static const String impedimentReasonOther = 'Outro';
+
+  // --- bottom bar ---
+  static const String tabRoute = 'Rota';
+  static const String tabAppeals = 'Contestações';
 
   // --- appeals (alocação automática §7.5) ---
   static const String appealsTooltip = 'Contestações';

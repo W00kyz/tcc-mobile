@@ -233,7 +233,7 @@ class _ProfileShortcuts extends ConsumerWidget {
           _row(
             _badged(Icons.flag_outlined, watchAppealableCount(ref)),
             AppStrings.appealsTooltip,
-            () => unawaited(context.push('/recursos')),
+            () => context.go('/contestacoes'),
           ),
           if (route != null && route.status == 'IN_PROGRESS')
             _endDayRow(context, ref, route),

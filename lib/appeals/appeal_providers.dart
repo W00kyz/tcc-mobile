@@ -27,13 +27,13 @@ final appealEligibleProvider = FutureProvider<List<AppealableStop>>(
 );
 
 /// Every released stop this device still holds data for, past days'
-/// included — what `/recursos` lets the worker appeal or discard whatever
+/// included — what `/contestacoes` lets the worker appeal or discard whatever
 /// the route's state. Invalidated like [appealEligibleProvider].
 final localReleasedNoticesProvider = FutureProvider<List<ReleasedStopNotice>>(
   (ref) => ref.watch(releasedStopStoreProvider).allNotices(),
 );
 
-/// "Meus recursos" with their decisions.
+/// "Minhas contestações" with their decisions.
 final myAppealsProvider = FutureProvider<List<FiledAppeal>>(
   (ref) => ref.watch(appealApiProvider).mine(),
 );

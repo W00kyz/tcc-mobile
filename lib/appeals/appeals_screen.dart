@@ -11,10 +11,10 @@ import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/local/released_stop_store.dart';
 import 'package:route_monitor/ui/empty_state.dart';
 
-/// `/recursos` (spec 2026-10-20-alocacao-automatica §7.5, §9), reachable
+/// `/contestacoes` (spec 2026-10-20-alocacao-automatica §7.5, §9), reachable
 /// whatever the route's state:
 /// - the released stops this device still holds data for (past days'
-///   included), each with "Recorrer" while it may still be appealed and
+///   included), each with "Contestar" while it may still be appealed and
 ///   "Descartar" always — the way out of a paused or closed day, where the
 ///   blocked-sync screen is not reachable;
 /// - the other released points the worker can still contest, each opening
@@ -111,7 +111,7 @@ class AppealsScreen extends ConsumerWidget {
   );
 }
 
-/// A device notice as a [ReleasedStopEntry]. "Recorrer" needs the notice
+/// A device notice as a [ReleasedStopEntry]. "Contestar" needs the notice
 /// to be appealable and — once the server's list is in — the stop to be on
 /// it: off it, the window closed (or the appeal is already on record).
 /// Offline the server cannot say, so the notice decides.
@@ -186,7 +186,7 @@ class _EligibleStopTile extends StatelessWidget {
     ),
     isThreeLine: true,
     trailing: const Icon(Icons.chevron_right),
-    onTap: () => Navigator.of(context).push(
+    onTap: () => Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<bool>(
         builder: (_) => AppealFormScreen(
           routeStopId: stop.routeStopId,

@@ -35,7 +35,7 @@ class AppealableStop {
 }
 
 /// One of the worker's own appeals and its decision — an item of
-/// `GET /appeals/mine`, reduced to what "Meus recursos" shows.
+/// `GET /appeals/mine`, reduced to what "Minhas contestações" shows.
 class FiledAppeal {
   const FiledAppeal({
     required this.id,

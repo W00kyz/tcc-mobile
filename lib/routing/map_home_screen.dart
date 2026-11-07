@@ -202,7 +202,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     });
   }
 
-  /// The snackbar listeners over [body]: the "Recorrer" offer when a late
+  /// The snackbar listeners over [body]: the "Contestar" offer when a late
   /// write finds its stop released (spec §7.5), and "Conclusão recusada em …"
   /// when the server refuses a place's completion (spec locais-externos §6).
   Widget _listeners(Widget body) => ReleasedStopListener(

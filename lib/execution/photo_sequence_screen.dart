@@ -24,7 +24,7 @@ Future<int> openPhotoSequence(
   required String? floorLabel,
   required int? minimum,
 }) async {
-  final taken = await Navigator.of(context).push<int>(
+  final taken = await Navigator.of(context, rootNavigator: true).push<int>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => PhotoSequenceScreen(

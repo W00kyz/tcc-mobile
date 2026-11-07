@@ -15,9 +15,9 @@ import 'package:route_monitor/sync/sync_providers.dart';
 /// Rows parked on a released stop (a late `409 STOP_RELEASED`, spec
 /// 2026-10-20-alocacao-automatica §7.5) show once per stop instead, and
 /// never with "Tentar de novo" — the replay would get the same 409. The
-/// worker appeals ("Recorrer", when the server said they may) or discards
+/// worker appeals ("Contestar", when the server said they may) or discards
 /// the stop's local data ("Descartar"), so no release leaves them stuck.
-/// The same entries are on `/recursos`, reachable whatever the route's
+/// The same entries are on `/contestacoes`, reachable whatever the route's
 /// state — this screen is only reachable from an IN_PROGRESS route.
 class BlockedSyncScreen extends ConsumerWidget {
   const BlockedSyncScreen({required this.routeId, super.key});
