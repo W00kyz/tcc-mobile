@@ -181,6 +181,10 @@ ThemeData buildAppTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: p.ink,
         foregroundColor: p.white,
+        // Material's default disabled fill is onSurface at 12%, which lets the
+        // map show through the start button; use an opaque pair instead.
+        disabledBackgroundColor: p.rule,
+        disabledForegroundColor: p.ink,
         minimumSize: const Size.fromHeight(56),
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
