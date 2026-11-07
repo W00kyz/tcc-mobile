@@ -30,6 +30,8 @@ import 'package:route_monitor/local/app_database.dart';
 import 'package:route_monitor/local/local_write_store.dart';
 import 'package:route_monitor/local/released_stop_store.dart';
 import 'package:route_monitor/local/stop_progress_store.dart';
+import 'package:route_monitor/monitoring/monitoring_providers.dart'
+    show permissionPortProvider;
 import 'package:route_monitor/routing/live_approach.dart';
 import 'package:route_monitor/routing/location_presence.dart';
 import 'package:route_monitor/routing/location_service.dart';
@@ -46,6 +48,7 @@ import 'package:route_monitor/ui/app_theme.dart';
 
 import '../appeals/fake_appeal_api.dart';
 import '../routing/fake_approach_api.dart';
+import '../routing/map_home_fakes.dart' show FakePermissions;
 import '../routing/map_home_harness.dart' show slotOf, tapPin;
 import '../routing/no_tiles_tile_provider.dart';
 import '../support/fake_location_presence.dart';
@@ -458,6 +461,12 @@ void main() {
       // "Contestações".
       await tester.tap(find.byTooltip(AppStrings.profileTooltip));
       await settle(tester);
+      // The home's "Enviando…" snackbar floats over Perfil too, at the half
+      // line, and would swallow the tap on the shortcut under it.
+      ScaffoldMessenger.of(
+        tester.element(find.text(AppStrings.appealsTooltip)),
+      ).clearSnackBars();
+      await settle(tester);
       await tester.tap(find.text(AppStrings.appealsTooltip));
       await settle(tester);
       expect(find.byType(AppealsScreen), findsOneWidget);
@@ -733,6 +742,9 @@ class _Fixture {
         locationPresenceProvider.overrideWithValue(
           FakeLocationPresence(sharing: true),
         ),
+        // Everything granted: never the real permission plugin, and no
+        // "Faltam permissões" snackbar over the taps of these flows.
+        permissionPortProvider.overrideWithValue(FakePermissions()),
         // The map reads the GPS as it opens, so the live first leg asks the
         // server for its path: a fake, never the real Dio client.
         approachApiProvider.overrideWithValue(FakeApproachApi()),
