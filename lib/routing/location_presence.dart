@@ -82,8 +82,10 @@ final locationSharingProvider = StreamProvider<bool>((ref) {
 
 /// Moves the worker's dot with the device while the location is shared, the
 /// app is in the foreground and the route is not in progress — then the
-/// position reporter already feeds it from its own fixes (no second GPS
-/// loop). Clears the dot when sharing stops. Watch it from the home.
+/// position reporter already feeds it from its own fixes (no second GPU
+/// loop). Clears the dot whenever sharing is off: when it turns off while
+/// watched, and when it was already off as the feed starts (a fix left over
+/// from before the home was away). Watch it from the home.
 ///
 /// Auto-disposing: once the home is gone (a logout redirect, say) the GPS
 /// subscription goes with it, instead of running on with no session.
@@ -92,18 +94,12 @@ final locationSharingProvider = StreamProvider<bool>((ref) {
 final Provider<void> workerPositionFeedProvider = Provider.autoDispose<void>((
   ref,
 ) {
-  // Not in build: Riverpod forbids writing a provider while one initializes.
-  ref.listen<AsyncValue<bool>>(locationSharingProvider, (_, next) {
-    if (next.value == false) {
-      ref.read(workerPositionProvider.notifier).clear();
-    }
-  });
-  final sharing = ref.watch(locationSharingProvider).value ?? false;
+  final sharing = _clearDotWhenUnshared(ref);
   final foreground = ref.watch(appInForegroundProvider);
   final inProgress = ref.watch(
     myDayProvider.select((day) => day.value?.route?.status == 'IN_PROGRESS'),
   );
-  if (!sharing || !foreground || inProgress) return;
+  if (sharing != true || !foreground || inProgress) return;
   final subscription = ref.read(locationPresenceProvider).positions().listen((
     fix,
   ) {
@@ -114,3 +110,22 @@ final Provider<void> workerPositionFeedProvider = Provider.autoDispose<void>((
   });
   ref.onDispose(subscription.cancel);
 });
+
+/// Watches the sharing state and wipes the dot while it is off; returns it
+/// (null while still unknown, when nothing is wiped). Two paths, neither a
+/// write in the provider's build — Riverpod forbids that: the listener, for a
+/// change to false, and a microtask, for a value that is already false when
+/// the feed starts (the listener only fires on changes).
+bool? _clearDotWhenUnshared(Ref ref) {
+  void clear() => ref.read(workerPositionProvider.notifier).clear();
+  ref.listen<AsyncValue<bool>>(locationSharingProvider, (_, next) {
+    if (next.value == false) clear();
+  });
+  final sharing = ref.watch(locationSharingProvider).value;
+  if (sharing == false) {
+    scheduleMicrotask(() {
+      if (ref.mounted) clear();
+    });
+  }
+  return sharing;
+}

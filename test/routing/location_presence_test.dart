@@ -198,5 +198,30 @@ void main() {
 
       expect(presence.positionListens, 0);
     });
+
+    testWidgets(
+      'feed_clears_a_stale_dot_when_it_is_mounted_while_not_sharing',
+      (
+        tester,
+      ) async {
+        final presence = FakeLocationPresence();
+        final shown = ValueNotifier<bool>(false);
+        final container = await _mount(tester, presence, shown: shown);
+        // Sharing is already known to be off, and a fix from before is left.
+        container.listen(locationSharingProvider, (_, _) {});
+        await tester.pump();
+        await tester.pump();
+        expect(container.read(locationSharingProvider).value, isFalse);
+        container
+            .read(workerPositionProvider.notifier)
+            .update(const LatLng(-7.21, -35.91));
+
+        shown.value = true;
+        await tester.pump();
+        await tester.pump();
+
+        expect(_dot(container), isNull);
+      },
+    );
   });
 }
