@@ -21,14 +21,19 @@ enum SnackKind { sync, appeal, action }
 /// just above it ([startBarReach], default [startBarHeight]) instead of at
 /// the half line.
 ///
+/// The sheet's fraction is of the home's own height ([bodyHeight]): under the
+/// tabs' bottom bar the screen is taller than the home, and its fraction
+/// would lift the snackbar too high. Without it, the screen's height.
+///
 ///     SnackBar(margin: sheetSnackBarMargin(context, controller), ...)
 EdgeInsets sheetSnackBarMargin(
   BuildContext context,
   DraggableScrollableController sheet, {
   double Function(BuildContext)? startBarReach,
+  double? bodyHeight,
 }) {
   final height = sheet.isAttached
-      ? MediaQuery.sizeOf(context).height *
+      ? (bodyHeight ?? MediaQuery.sizeOf(context).height) *
             math.min(sheet.size, kMapSheetInitial)
       : (startBarReach ?? startBarHeight)(context);
   return EdgeInsets.fromLTRB(16, 0, 16, height + 8);
@@ -70,6 +75,7 @@ class SnackbarLane {
     required this.contextOf,
     required this.sheet,
     this.startBarReach,
+    this.bodyHeight,
   });
 
   /// The home's context while it is mounted, null after.
@@ -79,6 +85,10 @@ class SnackbarLane {
   /// How high the start bar reaches while no sheet is shown (it grows with
   /// a caption); null means [startBarHeight] with no caption.
   final double Function(BuildContext)? startBarReach;
+
+  /// The home's height as last laid out (the sheet's fraction is of it);
+  /// null means the screen's.
+  final double? Function()? bodyHeight;
 
   final List<(SnackKind, String, SnackBarAction?)> _waiting = [];
   _Shown? _current;
@@ -122,6 +132,7 @@ class SnackbarLane {
           context,
           sheet,
           startBarReach: startBarReach,
+          bodyHeight: bodyHeight?.call(),
         ),
         action: action,
       ),

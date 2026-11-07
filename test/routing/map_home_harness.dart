@@ -83,6 +83,7 @@ Widget homeWith(
   DateTime Function()? startClock,
   PersonalData? personalData,
   LocationPresence? locationPresence,
+  Widget Function(Widget home)? inShell,
 }) {
   final progress = stopProgressStore ?? FakeStopProgressStore();
   final store = localWriteStore ?? InMemoryLocalWriteStore();
@@ -167,7 +168,9 @@ Widget homeWith(
     ],
     child: MaterialApp(
       theme: buildAppTheme(),
-      home: MapHomeScreen(mapTileProvider: NoTilesTileProvider()),
+      home: (inShell ?? (home) => home)(
+        MapHomeScreen(mapTileProvider: NoTilesTileProvider()),
+      ),
     ),
   );
 }

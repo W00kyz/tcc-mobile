@@ -74,7 +74,13 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     contextOf: () => mounted ? context : null,
     sheet: _sheet,
     startBarReach: _bottomReach,
+    bodyHeight: () => _bodyHeight,
   );
+
+  /// The height the home was last laid out in (above the tabs' bottom bar,
+  /// so shorter than the screen); null before the first build. As last
+  /// built, like [_startBar].
+  double? _bodyHeight;
 
   /// The start bar shown in place of a sheet, as last built; null while a
   /// sheet shows.
@@ -110,11 +116,17 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     // service would otherwise ask the OS for the permission, and the map
     // only ever warns about a missing one.
     unawaited(_readPosition());
-    ref.listenManual<AsyncValue<PermissionStates>>(
-      permissionStatesProvider,
-      (_, next) => _warnAboutMissingPermissions(next.value),
-      fireImmediately: true,
-    );
+    ref
+      ..listenManual<AsyncValue<PermissionStates>>(
+        permissionStatesProvider,
+        (_, _) => _warnAboutMissingPermissions(),
+        fireImmediately: true,
+      )
+      ..listenManual<AsyncValue<MyDay>>(
+        myDayProvider,
+        (_, _) => _warnAboutMissingPermissions(),
+        fireImmediately: true,
+      );
   }
 
   @override
@@ -268,8 +280,15 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   /// took it back in the system settings); "always" is optional, so its
   /// absence says nothing. Posted after the frame: the lane needs the
   /// scaffold, which the first build has not laid out yet.
-  void _warnAboutMissingPermissions(PermissionStates? states) {
+  ///
+  /// Waits for the day too (data or error): while it loads, the skeleton
+  /// sheet is up and lifts the snackbar to the half line, where it would
+  /// stay once the start bar replaces the sheet, over "Minha posição".
+  void _warnAboutMissingPermissions() {
+    final states = ref.read(permissionStatesProvider).value;
+    final day = ref.read(myDayProvider);
     if (states == null || _warnedAboutPermissions) return;
+    if (!day.hasValue && !day.hasError) return;
     _warnedAboutPermissions = true;
     if (allRequiredGranted(states)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -322,6 +341,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     BoxConstraints constraints,
   ) {
     final top = MediaQuery.paddingOf(context).top + _topOverlayHeight;
+    _bodyHeight = constraints.maxHeight;
     return CampusMap(
       data: card == null
           ? RouteMapData(stops: const [], legs: const [])

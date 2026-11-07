@@ -121,6 +121,19 @@ void main() {
     );
   });
 
+  testWidgets('the lift is a fraction of the given body height', (
+    tester,
+  ) async {
+    final (_, home, sheet) = await _pumpLane(tester);
+    sheet.jumpTo(0.22);
+    await tester.pump();
+
+    expect(
+      sheetSnackBarMargin(home, sheet, bodyHeight: 400).bottom,
+      closeTo(400 * 0.22 + 8, 0.01),
+    );
+  });
+
   testWidgets('with no sheet attached the margin clears the start bar', (
     tester,
   ) async {
