@@ -22,7 +22,8 @@ const Duration _countdownWindow = Duration(minutes: 5);
 /// Whether the worker may start (or resume) the route now, read from the
 /// server clock: `deviceNow` plus [MyDay.serverOffset], never the device
 /// clock alone. The server decides for real; this only models the button.
-/// A [MyDay.fromSnapshot] day is stale, so it never holds the button back.
+/// A [MyDay.fromSnapshot] day is stale, so only its workday and opening-time
+/// checks are skipped; location sharing still applies.
 ///
 ///     final a = startAvailability(day, deviceNow: DateTime.now());
 ///     // a.enabled == false, a.countdown == Duration(minutes: 4, seconds: 32)

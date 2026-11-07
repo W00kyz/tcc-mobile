@@ -487,7 +487,7 @@ abstract final class AppStrings {
       'Lê os QR Codes dos andares e tira as fotos de evidência.';
   static const String permissionNotificationsLabel = 'Notificações';
   static const String permissionNotificationsWhy =
-      'Avisa de alertas da rota, como o aviso de silêncio.';
+      'Avisa sobre alertas da rota, como o aviso de silêncio.';
   static const String permissionAlwaysLabel =
       'Localização o tempo todo (recomendada)';
   static const String permissionAlwaysWhy =
