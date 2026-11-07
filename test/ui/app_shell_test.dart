@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -141,5 +142,49 @@ void main() {
 
     expect(find.text('tela cheia'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  group('system back', () {
+    final closedApp = <MethodCall>[];
+
+    setUp(() {
+      closedApp.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'SystemNavigator.pop') closedApp.add(call);
+            return null;
+          });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    testWidgets('system_back_on_contestacoes_returns_to_rota', (tester) async {
+      await _pumpShell(tester);
+      await tester.tap(find.text(AppStrings.tabAppeals));
+      await tester.pumpAndSettle();
+      expect(find.text('lista'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('mapa 0'), findsOneWidget);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+      expect(closedApp, isEmpty);
+    });
+
+    testWidgets('system_back_on_rota_is_not_intercepted', (tester) async {
+      await _pumpShell(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(closedApp, hasLength(1));
+    });
   });
 }

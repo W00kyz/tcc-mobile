@@ -20,21 +20,31 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _select,
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.route_outlined),
-            selectedIcon: Icon(Icons.route),
-            label: AppStrings.tabRoute,
-          ),
-          _appealsDestination(watchAppealableCount(ref)),
-        ],
+    return PopScope(
+      // INTENTIONAL: go_router does not return to the first branch on back,
+      // so without this the system back on Contestações would close the app.
+      canPop: navigationShell.currentIndex == 0,
+      onPopInvokedWithResult: _backToFirstTab,
+      child: Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: _select,
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.route_outlined),
+              selectedIcon: Icon(Icons.route),
+              label: AppStrings.tabRoute,
+            ),
+            _appealsDestination(watchAppealableCount(ref)),
+          ],
+        ),
       ),
     );
+  }
+
+  void _backToFirstTab(bool didPop, Object? result) {
+    if (!didPop) navigationShell.goBranch(0);
   }
 
   /// Tapping the tab already open returns it to its first screen.
