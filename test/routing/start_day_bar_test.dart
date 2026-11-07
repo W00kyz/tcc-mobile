@@ -18,9 +18,10 @@ final _opensAt = DateTime.utc(2026, 11, 2, 10);
 
 /// A service day whose workday opens at [_opensAt]; the server clock reads
 /// like the device clock (offset zero).
-MyDay _dayOpeningAt10({RouteSummary? route}) => MyDay(
+MyDay _dayOpeningAt10({RouteSummary? route, bool workdayOver = false}) => MyDay(
   serviceDay: true,
   route: route,
+  workdayOver: workdayOver,
   positionIntervalSeconds: 60,
   silenceWarningMinutes: 30,
   silenceReleaseMinutes: 45,
@@ -44,10 +45,23 @@ void main() {
   testWidgets('start_button_is_disabled_before_the_workday', (tester) async {
     await pumpHome(tester, home(FakeRouteRepository(_dayOpeningAt10())));
 
-    expect(_button(AppStrings.routeStartButton), findsOneWidget);
-    expect(_isEnabled(tester, AppStrings.routeStartButton), isFalse);
-    expect(find.text(AppStrings.routeStartNotOpenYet), findsOneWidget);
+    // The reason is the button's own label, not a chip beside it.
+    expect(_button(AppStrings.routeStartNotOpenYet), findsOneWidget);
+    expect(_isEnabled(tester, AppStrings.routeStartNotOpenYet), isFalse);
+    expect(_button(AppStrings.routeStartButton), findsNothing);
     expect(find.textContaining('Abre em'), findsNothing);
+  });
+
+  testWidgets('the_workday_over_reason_is_the_button_label', (tester) async {
+    await pumpHome(
+      tester,
+      home(FakeRouteRepository(_dayOpeningAt10(workdayOver: true))),
+    );
+
+    expect(find.text(AppStrings.routeWorkdayOver), findsOneWidget);
+    expect(_button(AppStrings.routeWorkdayOver), findsOneWidget);
+    expect(_isEnabled(tester, AppStrings.routeWorkdayOver), isFalse);
+    expect(_button(AppStrings.routeStartButton), findsNothing);
   });
 
   testWidgets('start_button_shows_a_ticking_countdown_in_the_last_5_minutes', (
@@ -57,7 +71,7 @@ void main() {
     await pumpHome(tester, home(FakeRouteRepository(_dayOpeningAt10())));
 
     expect(find.text('Abre em 04:32'), findsOneWidget);
-    expect(find.text(AppStrings.routeStartNotOpenYet), findsNothing);
+    expect(_button(AppStrings.routeStartNotOpenYet), findsNothing);
     expect(_isEnabled(tester, 'Abre em 04:32'), isFalse);
 
     now = now.add(const Duration(seconds: 1));
@@ -67,12 +81,12 @@ void main() {
     expect(find.text('Abre em 04:32'), findsNothing);
   });
 
-  testWidgets('the_caption_gives_way_to_the_countdown_when_the_window_opens', (
+  testWidgets('the_reason_gives_way_to_the_countdown_when_the_window_opens', (
     tester,
   ) async {
     now = DateTime.utc(2026, 11, 2, 9, 50);
     await pumpHome(tester, home(FakeRouteRepository(_dayOpeningAt10())));
-    expect(find.text(AppStrings.routeStartNotOpenYet), findsOneWidget);
+    expect(_button(AppStrings.routeStartNotOpenYet), findsOneWidget);
 
     now = DateTime.utc(2026, 11, 2, 9, 55);
     await tester.pump(const Duration(minutes: 5));

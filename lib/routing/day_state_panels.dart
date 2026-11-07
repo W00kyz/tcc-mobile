@@ -30,8 +30,9 @@ class NoServicePanel extends StatelessWidget {
 }
 
 /// What the start bar says: its button label, whether it can be pressed (and
-/// the countdown on it), and the caption over it — why the route paused, or
-/// why the button is off.
+/// the countdown on it), and the caption over it — why the route paused.
+/// When the button is off for a reason ("O expediente de hoje já terminou."),
+/// the reason is the label itself, not a chip beside the button.
 typedef StartBarContent = ({
   String label,
   String? caption,
@@ -41,7 +42,7 @@ typedef StartBarContent = ({
 /// The start bar a day shows instead of a sheet — no route yet on a service
 /// day ("Iniciar rota"), or a paused route ("Continuar rota" under its
 /// reason) — else null (a sheet shows). The button is disabled out of
-/// working hours (spec §2), with the reason as caption.
+/// working hours (spec §2), with the reason as its label.
 ///
 ///     final bar = startBarOf(day, deviceNow: DateTime.now());
 ///     // (label: 'Continuar rota', caption: 'Motivo: …', availability: …)
@@ -56,8 +57,8 @@ StartBarContent? startBarOf(MyDay? day, {required DateTime deviceNow}) {
   if (label == null) return null;
   final availability = startAvailability(day, deviceNow: deviceNow);
   return (
-    label: label,
-    caption: availability.hint ?? pausedCaption(route?.latestReleaseReason),
+    label: availability.hint ?? label,
+    caption: pausedCaption(route?.latestReleaseReason),
     availability: availability,
   );
 }
@@ -67,8 +68,8 @@ StartBarContent? startBarOf(MyDay? day, {required DateTime deviceNow}) {
 /// gutter, above the system bar. "Iniciar rota" asks for the first batch,
 /// "Continuar rota" resumes a paused route with a new one; both are off (the
 /// pill greyed, or counting down to the opening) when the server would
-/// refuse. [caption] (why it was paused, or why it is off) reads in a muted
-/// chip just above the pill.
+/// refuse. [caption] (why it was paused) reads in a muted chip just above
+/// the pill.
 ///
 ///     StartDayBar(label: AppStrings.dayResumeButton, caption: 'Motivo: …')
 class StartDayBar extends StatelessWidget {
