@@ -63,10 +63,27 @@ void main() {
       isTrue,
     );
     expect(_tile(tester, AppStrings.permissionAlwaysLabel).value, isFalse);
-    // A granted one cannot be switched off from here.
-    expect(_tile(tester, AppStrings.permissionLocationLabel).onChanged, isNull);
     expect(find.text(AppStrings.permissionsTitle), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('a_granted_switch_looks_active_and_asks_nothing_when_tapped', (
+    tester,
+  ) async {
+    final port = FakePermissions();
+    await _pumpScreen(tester, port);
+
+    // Not null: a null callback paints the switch dimmed, as "disabled".
+    expect(
+      _tile(tester, AppStrings.permissionCameraLabel).onChanged,
+      isNotNull,
+    );
+    await tester.tap(_switchFor(AppStrings.permissionCameraLabel));
+    await tester.pumpAndSettle();
+
+    // It cannot be switched off from here, nor asked again.
+    expect(_tile(tester, AppStrings.permissionCameraLabel).value, isTrue);
+    expect(port.cameraRequests, 0);
   });
 
   testWidgets('continue_is_disabled_until_the_required_ones_are_granted', (

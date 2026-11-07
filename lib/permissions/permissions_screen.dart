@@ -31,8 +31,8 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen> {
       await ref.read(permissionStatesProvider.notifier).request(permission);
     } on Object {
       // INTENTIONAL: permission_handler throws when a request is already
-      // running (a double tap). The states were not re-read, so the switch
-      // keeps its last known value (off); the next resume re-reads them.
+      // running (a double tap). The notifier re-read the states anyway, so
+      // the switch shows what the OS says; the error needs no handling.
     }
   }
 
@@ -134,11 +134,19 @@ class _PermissionTile extends ConsumerWidget {
           value: granted,
           title: Text(_labels[permission]!),
           subtitle: Text(_reasons[permission]!),
-          onChanged: granted || !enabled ? null : (_) => onRequest(),
+          onChanged: _onChanged,
         ),
         if (offerSettings) _SettingsHint(onOpen: () => _openSettings(ref)),
       ],
     );
+  }
+
+  /// A granted switch keeps a callback that does nothing: a null one paints
+  /// the switch dimmed, which reads as "unavailable", not "granted". Only a
+  /// permission that cannot be asked yet (always, before location) is null.
+  ValueChanged<bool>? get _onChanged {
+    if (granted) return (_) {};
+    return enabled ? (_) => onRequest() : null;
   }
 
   Future<void> _openSettings(WidgetRef ref) {
