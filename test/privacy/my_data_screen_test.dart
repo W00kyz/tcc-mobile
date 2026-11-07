@@ -8,36 +8,7 @@ import 'package:route_monitor/privacy/my_data_api.dart';
 import 'package:route_monitor/privacy/my_data_providers.dart';
 import 'package:route_monitor/privacy/my_data_screen.dart';
 
-PersonalData _populated({
-  FieldWorkerInfo? fieldWorker = const FieldWorkerInfo(
-    id: 'fw-1',
-    fullName: 'Ana da Silva',
-    contractorCompanyId: 'co-9',
-    serviceTypeIds: ['st-1'],
-  ),
-  List<ConsentEntry> consent = const [],
-  List<AuthEvent> authEvents = const [],
-}) => PersonalData(
-  profile: Profile(
-    id: 'u-1',
-    email: 'ana@example.com',
-    name: 'Ana Field',
-    role: 'FIELD_WORKER',
-    isActive: true,
-    createdAt: DateTime.utc(2026, 1, 2),
-  ),
-  fieldWorker: fieldWorker,
-  consentHistory: consent,
-  authEvents: authEvents,
-  executionsSummary: TimeSpan(
-    total: 12,
-    firstAt: DateTime.utc(2026, 1, 5),
-    lastAt: DateTime.utc(2026, 3, 20),
-  ),
-  evidenceSummary: const EvidenceSummary(totalItems: 40, totalBytes: 2048),
-  positionsSummary: const TimeSpan(total: 0, firstAt: null, lastAt: null),
-  notificationsSummary: const NotificationsSummary(total: 7, unread: 2),
-);
+import '../support/personal_data_fixture.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -65,7 +36,7 @@ void main() {
   ) async {
     await _pump(
       tester,
-      (ref) async => _populated(
+      (ref) async => personalDataWith(
         consent: [
           ConsentEntry(noticeVersion: 3, acceptedAt: DateTime.utc(2026, 3, 20)),
         ],
@@ -83,6 +54,9 @@ void main() {
     expect(find.text('ana@example.com'), findsOneWidget);
     expect(find.text(AppStrings.myDataSectionFieldWorker), findsOneWidget);
     expect(find.text('Ana da Silva'), findsOneWidget);
+    // The company reads by name, not by the id the server also sends.
+    expect(find.text('Limpa Tudo'), findsOneWidget);
+    expect(find.text('co-9'), findsNothing);
     expect(find.text(AppStrings.myDataSectionConsent), findsOneWidget);
     expect(find.text(AppStrings.myDataConsentVersion(3)), findsOneWidget);
     expect(find.text(AppStrings.myDataSectionAuthEvents), findsOneWidget);
@@ -117,7 +91,7 @@ void main() {
   ) async {
     await _pump(
       tester,
-      (ref) async => _populated(fieldWorker: null),
+      (ref) async => personalDataWith(fieldWorker: null),
     );
 
     expect(find.text(AppStrings.myDataEmpty), findsWidgets);

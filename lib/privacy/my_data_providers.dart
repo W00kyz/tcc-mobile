@@ -12,3 +12,19 @@ final myDataApiProvider = Provider<MyDataApi>((ref) {
 final myDataProvider = FutureProvider<PersonalData>(
   (ref) => ref.watch(myDataApiProvider).fetch(),
 );
+
+/// Who the signed-in worker is, as the home's top bar shows it before there
+/// is a route to read the name from: the `name` and the contractor `company`.
+typedef WorkerIdentity = ({String name, String company});
+
+/// The worker's identity, or null while [myDataProvider] loads, fails (the
+/// top bar then stays as it is offline) or the account is not linked to a
+/// field-worker record.
+///
+///     final identity = ref.watch(workerIdentityProvider);
+///     final title = identity?.name;
+final workerIdentityProvider = Provider<WorkerIdentity?>((ref) {
+  final worker = ref.watch(myDataProvider).asData?.value.fieldWorker;
+  if (worker == null) return null;
+  return (name: worker.fullName, company: worker.contractorCompanyName);
+});

@@ -23,6 +23,8 @@ import 'package:route_monitor/monitoring/location_mode.dart';
 import 'package:route_monitor/monitoring/monitoring_api.dart';
 import 'package:route_monitor/monitoring/monitoring_providers.dart';
 import 'package:route_monitor/monitoring/silence_watchdog.dart';
+import 'package:route_monitor/privacy/my_data_api.dart';
+import 'package:route_monitor/privacy/my_data_providers.dart';
 import 'package:route_monitor/routing/approach_api.dart';
 import 'package:route_monitor/routing/live_approach.dart';
 import 'package:route_monitor/routing/location_service.dart';
@@ -77,6 +79,7 @@ Widget homeWith(
   DayLogStore? dayLogStore,
   ApproachApi? approachApi,
   DateTime Function()? startClock,
+  PersonalData? personalData,
 }) {
   final progress = stopProgressStore ?? FakeStopProgressStore();
   final store = localWriteStore ?? InMemoryLocalWriteStore();
@@ -115,6 +118,12 @@ Widget homeWith(
         connectivity ?? FakeConnectivity(isOnline: true),
       ),
       if (startClock != null) startClockProvider.overrideWithValue(startClock),
+      // "Meus dados" feeds the top bar before a route exists: offline (an
+      // error) unless a test gives the profile.
+      myDataProvider.overrideWith(
+        (ref) async =>
+            personalData ?? (throw StateError('no profile in this test')),
+      ),
       stopProgressStoreProvider.overrideWithValue(progress),
       evidenceApiProvider.overrideWithValue(evidenceApi ?? FakeEvidenceApi()),
       localWriteStoreProvider.overrideWithValue(store),

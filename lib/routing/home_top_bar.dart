@@ -8,6 +8,7 @@ import 'package:route_monitor/appeals/appeals_screen.dart';
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/monitoring/monitoring_providers.dart';
 import 'package:route_monitor/monitoring/notifications_screen.dart';
+import 'package:route_monitor/privacy/my_data_providers.dart';
 import 'package:route_monitor/routing/route_repository.dart';
 import 'package:route_monitor/ui/app_theme.dart';
 
@@ -17,10 +18,12 @@ const int _maxProgressDots = 12;
 
 /// The floating white pill over the map (redesign §6.2): the account
 /// avatar, the worker's name with "Lote 2 · 3 de 8 pontos hoje" and its
-/// progress dots, the sync slot and the bell.
+/// progress dots, the sync slot and the bell. With no route yet (before the
+/// start, or out of hours) it shows the profile instead: the name and the
+/// contractor company, read from "Meus dados".
 ///
 ///     HomeTopBar(route: route, done: 3, total: 8, syncSlot: slot)
-class HomeTopBar extends StatelessWidget {
+class HomeTopBar extends ConsumerWidget {
   const HomeTopBar({
     this.route,
     this.done = 0,
@@ -40,8 +43,9 @@ class HomeTopBar extends StatelessWidget {
   final Widget? syncSlot;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = Theme.of(context).extension<FieldPalette>() ?? FieldPalette.light;
+    final identity = ref.watch(workerIdentityProvider);
     final slot = syncSlot;
     return Material(
       color: p.white,
@@ -53,9 +57,11 @@ class HomeTopBar extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 8),
-            _AccountAvatar(name: route?.fieldWorkerName ?? ''),
+            _AccountAvatar(
+              name: route?.fieldWorkerName ?? identity?.name ?? '',
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _progress(p)),
+            Expanded(child: _progress(p, identity)),
             ?slot,
             const _NotificationsBell(),
             const SizedBox(width: 2),
@@ -65,9 +71,9 @@ class HomeTopBar extends StatelessWidget {
     );
   }
 
-  Widget _progress(FieldPalette p) {
+  Widget _progress(FieldPalette p, WorkerIdentity? identity) {
     final current = route;
-    if (current == null) return const SizedBox.shrink();
+    if (current == null) return _profile(p, identity);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,6 +99,33 @@ class HomeTopBar extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The name and company, until a route brings its own header.
+Widget _profile(FieldPalette p, WorkerIdentity? identity) {
+  if (identity == null) return const SizedBox.shrink();
+  return Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        identity.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: p.ink,
+        ),
+      ),
+      Text(
+        identity.company,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 12, color: p.muted),
+      ),
+    ],
+  );
 }
 
 /// One circle per point of the day, the done ones filled moss.

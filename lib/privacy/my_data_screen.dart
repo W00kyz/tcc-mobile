@@ -79,7 +79,7 @@ class _MyDataBody extends StatelessWidget {
                   _Row(AppStrings.myDataFieldFullName, fieldWorker.fullName),
                   _Row(
                     AppStrings.myDataFieldCompany,
-                    fieldWorker.contractorCompanyId,
+                    fieldWorker.contractorCompanyName,
                   ),
                   _Row(
                     AppStrings.myDataFieldServiceTypes,

@@ -100,6 +100,7 @@ class FieldWorkerInfo {
     required this.id,
     required this.fullName,
     required this.contractorCompanyId,
+    required this.contractorCompanyName,
     required this.serviceTypeIds,
   });
 
@@ -108,6 +109,7 @@ class FieldWorkerInfo {
         id: json['id'] as String,
         fullName: json['full_name'] as String,
         contractorCompanyId: json['contractor_company_id'] as String,
+        contractorCompanyName: json['contractor_company_name'] as String,
         serviceTypeIds: (json['service_type_ids'] as List<dynamic>? ?? const [])
             .map((id) => id as String)
             .toList(growable: false),
@@ -116,6 +118,7 @@ class FieldWorkerInfo {
   final String id;
   final String fullName;
   final String contractorCompanyId;
+  final String contractorCompanyName;
   final List<String> serviceTypeIds;
 }
 

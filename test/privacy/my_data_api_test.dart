@@ -19,6 +19,7 @@ Map<String, dynamic> _aggregate({Object? fieldWorker = _sentinel}) => {
           'id': 'fw-1',
           'full_name': 'Ana da Silva',
           'contractor_company_id': 'co-9',
+          'contractor_company_name': 'Limpa Tudo',
           'service_type_ids': ['st-1', 'st-2'],
         }
       : fieldWorker,
@@ -71,6 +72,7 @@ void main() {
 
     expect(data.fieldWorker, isNotNull);
     expect(data.fieldWorker!.fullName, 'Ana da Silva');
+    expect(data.fieldWorker!.contractorCompanyName, 'Limpa Tudo');
     expect(data.fieldWorker!.serviceTypeIds, ['st-1', 'st-2']);
 
     expect(data.consentHistory, hasLength(2));
