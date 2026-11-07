@@ -124,6 +124,53 @@ void main() {
     });
   });
 
+  group('stream and read failures', () {
+    testWidgets('sharing_is_false_when_the_read_throws', (tester) async {
+      final presence = FakeLocationPresence(sharing: true)
+        ..isSharingThrows = true;
+      await _mount(tester, presence);
+
+      expect(find.text('sharing: false'), findsOneWidget);
+    });
+
+    testWidgets('sharing_is_false_when_a_later_read_throws', (tester) async {
+      final presence = FakeLocationPresence(sharing: true);
+      await _mount(tester, presence);
+
+      presence
+        ..isSharingThrows = true
+        ..emitServiceChange();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('sharing: false'), findsOneWidget);
+    });
+
+    testWidgets('a_failing_service_status_stream_is_not_an_unhandled_error', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      await _mount(tester, presence);
+
+      presence.emitServiceChangeError();
+      await tester.pump();
+
+      expect(find.text('sharing: true'), findsOneWidget);
+    });
+
+    testWidgets('the_feed_survives_a_position_stream_error', (tester) async {
+      final presence = FakeLocationPresence(sharing: true);
+      final container = await _mount(tester, presence);
+
+      // The GPS is switched off mid-stream: Geolocator errors the stream.
+      presence.emitPositionError();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(_dot(container), isNull);
+    });
+  });
+
   group('workerPositionFeedProvider', () {
     testWidgets('feed_moves_the_worker_dot_while_sharing_without_a_route', (
       tester,

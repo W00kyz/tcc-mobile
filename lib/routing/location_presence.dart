@@ -67,11 +67,16 @@ final locationSharingProvider = StreamProvider<bool>((ref) {
   ref.watch(appInForegroundProvider);
   final controller = StreamController<bool>();
   Future<void> emit() async {
-    final sharing = await presence.isSharing();
+    final sharing = await _readSharing(presence);
     if (ref.mounted && !controller.isClosed) controller.add(sharing);
   }
 
-  final subscription = presence.changes.listen((_) => unawaited(emit()));
+  final subscription = presence.changes.listen(
+    (_) => unawaited(emit()),
+    // INTENTIONAL: a status stream failure is dropped; the next change or
+    // resume reads the state again.
+    onError: (_) {},
+  );
   ref.onDispose(() {
     unawaited(subscription.cancel());
     unawaited(controller.close());
@@ -79,6 +84,18 @@ final locationSharingProvider = StreamProvider<bool>((ref) {
   unawaited(emit());
   return controller.stream;
 });
+
+/// [LocationPresence.isSharing], with a failed read (the permission plugin
+/// throwing) as "not sharing": the safe side, the map just stays unlocated.
+Future<bool> _readSharing(LocationPresence presence) async {
+  try {
+    return await presence.isSharing();
+    // Deliberately broad: any failure of the platform read means "no".
+    // ignore: avoid_catches_without_on_clauses
+  } catch (_) {
+    return false;
+  }
+}
 
 /// Moves the worker's dot with the device while the location is shared, the
 /// app is in the foreground and the route is not in progress — then the
@@ -100,16 +117,25 @@ final Provider<void> workerPositionFeedProvider = Provider.autoDispose<void>((
     myDayProvider.select((day) => day.value?.route?.status == 'IN_PROGRESS'),
   );
   if (sharing != true || !foreground || inProgress) return;
-  final subscription = ref.read(locationPresenceProvider).positions().listen((
-    fix,
-  ) {
-    if (!ref.mounted) return;
-    ref
-        .read(workerPositionProvider.notifier)
-        .update(LatLng(fix.latitude, fix.longitude));
-  });
+  final subscription = ref
+      .read(locationPresenceProvider)
+      .positions()
+      .listen(
+        (fix) => _moveDot(ref, fix),
+        // INTENTIONAL: Geolocator errors the stream when the GPS is switched
+        // off mid-stream (LocationServiceDisabledException); the sharing
+        // provider already clears the dot, so the error needs no handling.
+        onError: (_) {},
+      );
   ref.onDispose(subscription.cancel);
 });
+
+void _moveDot(Ref ref, Coordinates fix) {
+  if (!ref.mounted) return;
+  ref
+      .read(workerPositionProvider.notifier)
+      .update(LatLng(fix.latitude, fix.longitude));
+}
 
 /// Watches the sharing state and wipes the dot while it is off; returns it
 /// (null while still unknown, when nothing is wiped). Two paths, neither a

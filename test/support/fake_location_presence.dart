@@ -7,10 +7,15 @@ import 'package:route_monitor/routing/location_service.dart';
 /// [isSharing], call [emitServiceChange] and [emitPosition] to drive the
 /// streams the way the device would. [positionListens] counts the
 /// listeners to [positions] (a broadcast stream: 1 while any is open).
+/// [isSharingThrows] makes [isSharing] fail, [emitPositionError] and
+/// [emitServiceChangeError] put an error on the streams, the way Geolocator
+/// does when the GPS is switched off mid-stream.
 class FakeLocationPresence implements LocationPresence {
   FakeLocationPresence({this.sharing = false});
 
   bool sharing;
+
+  bool isSharingThrows = false;
 
   int positionListens = 0;
 
@@ -23,7 +28,10 @@ class FakeLocationPresence implements LocationPresence {
       );
 
   @override
-  Future<bool> isSharing() async => sharing;
+  Future<bool> isSharing() async {
+    if (isSharingThrows) throw StateError('the permission plugin failed');
+    return sharing;
+  }
 
   @override
   Stream<void> get changes => _changes.stream;
@@ -37,6 +45,12 @@ class FakeLocationPresence implements LocationPresence {
   /// The device moved to ([latitude], [longitude]).
   void emitPosition(double latitude, double longitude) =>
       _positions.add(Coordinates(latitude: latitude, longitude: longitude));
+
+  /// The position stream failed (e.g. the GPS was switched off).
+  void emitPositionError() => _positions.addError(StateError('GPS off'));
+
+  /// The service-status stream failed.
+  void emitServiceChangeError() => _changes.addError(StateError('no status'));
 
   Future<void> dispose() async {
     await _changes.close();
