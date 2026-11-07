@@ -5,6 +5,9 @@ import 'package:route_monitor/execution/execution_providers.dart'
     show appDatabaseExecutorProvider;
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/main.dart';
+import 'package:route_monitor/monitoring/monitoring_providers.dart';
+
+import 'routing/map_home_fakes.dart';
 
 void main() {
   testWidgets('shows the app title on the initial route', (tester) async {
@@ -16,6 +19,8 @@ void main() {
           appDatabaseExecutorProvider.overrideWithValue(
             NativeDatabase.memory(),
           ),
+          // The router reads the permissions onboarding: no plugin in a test.
+          permissionPortProvider.overrideWithValue(FakePermissions()),
         ],
         child: const RouteMonitorApp(),
       ),

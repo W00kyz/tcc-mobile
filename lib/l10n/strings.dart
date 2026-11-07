@@ -472,6 +472,29 @@ abstract final class AppStrings {
   static String notificationMeta(String kind, String timestamp) =>
       '$kind · $timestamp';
 
+  // --- permissions onboarding (first access) ---
+  static const String permissionsTitle = 'Permissões do aplicativo';
+  static const String permissionsIntro =
+      'Para trabalhar a rota, o aplicativo precisa de algumas permissões do '
+      'celular. Toque em cada uma para permitir.';
+  static const String permissionLocationLabel = 'Localização';
+  static const String permissionLocationWhy =
+      'Mostra onde você está no mapa e registra os pontos visitados.';
+  static const String permissionCameraLabel = 'Câmera';
+  static const String permissionCameraWhy =
+      'Lê os QR Codes dos andares e tira as fotos de evidência.';
+  static const String permissionNotificationsLabel = 'Notificações';
+  static const String permissionNotificationsWhy =
+      'Avisa de alertas da rota, como o aviso de silêncio.';
+  static const String permissionAlwaysLabel =
+      'Localização o tempo todo (recomendada)';
+  static const String permissionAlwaysWhy =
+      'Continua registrando a rota mesmo com a tela bloqueada.';
+  static const String permissionsContinue = 'Continuar';
+  static const String permissionsOpenSettings = 'Abrir configurações';
+  static const String permissionsSettingsHint =
+      'Permissão negada. Libere nas configurações do celular e volte aqui.';
+
   // --- consent gate (Etapa 11 Task 10) ---
   static const String consentTitle = 'Antes de continuar';
   static const String consentBody =

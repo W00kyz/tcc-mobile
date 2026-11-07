@@ -10,6 +10,8 @@ import 'package:route_monitor/auth/login_screen.dart';
 import 'package:route_monitor/auth/registration_screen.dart';
 import 'package:route_monitor/gamification/profile_screen.dart';
 import 'package:route_monitor/monitoring/position_reporting_trigger.dart';
+import 'package:route_monitor/permissions/permission_providers.dart';
+import 'package:route_monitor/permissions/permissions_screen.dart';
 import 'package:route_monitor/privacy/consent_screen.dart';
 import 'package:route_monitor/privacy/my_data_screen.dart';
 import 'package:route_monitor/routing/map_home_screen.dart';
@@ -26,16 +28,23 @@ const Set<String> _gateLocations = {
   ..._signedOutLocations,
   '/consentimento',
   '/aguardando-aprovacao',
+  '/permissoes',
 };
 
 /// Where the router sends [session] asking for [location], or null to let it
 /// through. Signed out: only login and sign-up. A worker who may not work
 /// (pending, rejected, deactivated) waits on `/aguardando-aprovacao` — before
-/// the consent gate, since they collect no data anyway. Past every gate, the
-/// gate screens send on to the route.
+/// the consent gate, since they collect no data anyway. A first access still
+/// missing a required permission ([onboardingPending]) is held on
+/// `/permissoes` after consent. Past every gate, the gate screens send on to
+/// the route.
 ///
 ///     redirect: (_, state) => appRedirect(session, state.matchedLocation),
-String? appRedirect(Session? session, String location) {
+String? appRedirect(
+  Session? session,
+  String location, {
+  bool onboardingPending = false,
+}) {
   if (session == null) {
     return _signedOutLocations.contains(location) ? null : '/entrar';
   }
@@ -45,27 +54,27 @@ String? appRedirect(Session? session, String location) {
   if (session.consentRequired) {
     return location == '/consentimento' ? null : '/consentimento';
   }
+  if (onboardingPending) {
+    return location == '/permissoes' ? null : '/permissoes';
+  }
   return _gateLocations.contains(location) ? '/rota' : null;
 }
 
 /// The app router, built through Riverpod so `redirect` can read the session
-/// (LGPD consent gate, RNF10; approval gate). A [ValueNotifier] bridged from
-/// [sessionProvider] is the `refreshListenable`, so login, logout, consent
-/// acceptance and a refreshed worker standing all re-run the guard.
+/// (LGPD consent gate, RNF10; approval gate) and the permissions onboarding.
+/// The `refreshListenable` merges a [ValueNotifier] bridged from
+/// [sessionProvider] — so login, logout, consent acceptance and a refreshed
+/// worker standing all re-run the guard — with a counter bumped whenever
+/// [onboardingPendingProvider] settles or finishes.
 final routerProvider = Provider<GoRouter>((ref) {
-  final sessionChanges = ValueNotifier<Session?>(ref.read(sessionProvider));
-  ref
-    ..onDispose(sessionChanges.dispose)
-    ..listen<Session?>(
-      sessionProvider,
-      (_, next) => sessionChanges.value = next,
-    );
-
   return GoRouter(
     initialLocation: '/entrar',
-    refreshListenable: sessionChanges,
-    redirect: (context, state) =>
-        appRedirect(ref.read(sessionProvider), state.matchedLocation),
+    refreshListenable: _redirectTriggers(ref),
+    redirect: (context, state) => appRedirect(
+      ref.read(sessionProvider),
+      state.matchedLocation,
+      onboardingPending: ref.read(onboardingPendingProvider),
+    ),
     routes: [
       GoRoute(
         path: '/entrar',
@@ -82,6 +91,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/consentimento',
         builder: (context, state) => const ConsentScreen(),
+      ),
+      // Outside the shell: no bottom bar to leave the onboarding through.
+      GoRoute(
+        path: '/permissoes',
+        builder: (context, state) => const PermissionsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
@@ -115,6 +129,24 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// What re-runs the router's redirect: the session and the onboarding gate.
+Listenable _redirectTriggers(Ref ref) {
+  final sessionChanges = ValueNotifier<Session?>(ref.read(sessionProvider));
+  final onboardingChanges = ValueNotifier<int>(0);
+  ref
+    ..onDispose(sessionChanges.dispose)
+    ..onDispose(onboardingChanges.dispose)
+    ..listen<Session?>(
+      sessionProvider,
+      (_, next) => sessionChanges.value = next,
+    )
+    ..listen<bool>(
+      onboardingPendingProvider,
+      (_, _) => onboardingChanges.value++,
+    );
+  return Listenable.merge([sessionChanges, onboardingChanges]);
+}
 
 /// Root widget of the field application.
 ///

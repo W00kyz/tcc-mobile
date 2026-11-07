@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:route_monitor/monitoring/monitoring_providers.dart';
+import 'package:route_monitor/permissions/onboarding_store.dart';
 import 'package:route_monitor/permissions/permission_providers.dart';
 import 'package:route_monitor/permissions/permission_states.dart';
 import 'package:route_monitor/ui/app_foreground.dart';
 
 import '../routing/map_home_fakes.dart';
+import '../support/fake_onboarding_store.dart';
 
 /// [AppInForeground] driven by the test instead of the lifecycle binding.
 class _ControlledForeground extends AppInForeground {
@@ -26,6 +28,28 @@ ProviderContainer _container(FakePermissions port, _ControlledForeground fg) {
   );
   addTearDown(container.dispose);
   return container;
+}
+
+ProviderContainer _onboardingContainer(
+  FakePermissions port,
+  OnboardingStore store,
+) {
+  final container = ProviderContainer(
+    overrides: [
+      permissionPortProvider.overrideWithValue(port),
+      onboardingStoreProvider.overrideWithValue(store),
+    ],
+  );
+  addTearDown(container.dispose);
+  return container;
+}
+
+/// Reads [onboardingPendingProvider] once its asynchronous load has settled.
+Future<bool> _settledPending(ProviderContainer container) async {
+  container.listen(onboardingPendingProvider, (_, _) {});
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+  return container.read(onboardingPendingProvider);
 }
 
 void main() {
@@ -58,5 +82,55 @@ void main() {
 
     final after = await container.read(permissionStatesProvider.future);
     expect(after[AppPermission.notifications], isTrue);
+  });
+
+  group('onboarding pending', () {
+    test(
+      'onboarding_pending_is_false_and_marked_done_'
+      'when_everything_is_already_granted',
+      () async {
+        final store = RecordingOnboardingStore();
+        final container = _onboardingContainer(FakePermissions(), store);
+
+        expect(await _settledPending(container), isFalse);
+        expect(store.markDoneCalls, 1);
+      },
+    );
+
+    test('a_first_access_missing_a_required_permission_is_pending', () async {
+      final store = RecordingOnboardingStore();
+      final port = FakePermissions(cameraGranted: false);
+      final container = _onboardingContainer(port, store);
+
+      expect(await _settledPending(container), isTrue);
+      expect(store.markDoneCalls, 0);
+    });
+
+    test('a_device_that_already_went_through_it_is_not_pending', () async {
+      final store = RecordingOnboardingStore(done: true);
+      final port = FakePermissions(cameraGranted: false);
+      final container = _onboardingContainer(port, store);
+
+      expect(await _settledPending(container), isFalse);
+    });
+
+    test('a_failed_flag_read_never_locks_the_worker_out', () async {
+      final port = FakePermissions(cameraGranted: false);
+      final container = _onboardingContainer(port, ThrowingOnboardingStore());
+
+      expect(await _settledPending(container), isFalse);
+    });
+
+    test('finish_marks_the_flag_and_clears_the_pending_state', () async {
+      final store = RecordingOnboardingStore();
+      final port = FakePermissions(cameraGranted: false);
+      final container = _onboardingContainer(port, store);
+      expect(await _settledPending(container), isTrue);
+
+      await container.read(onboardingPendingProvider.notifier).finish();
+
+      expect(container.read(onboardingPendingProvider), isFalse);
+      expect(store.markDoneCalls, 1);
+    });
   });
 }
