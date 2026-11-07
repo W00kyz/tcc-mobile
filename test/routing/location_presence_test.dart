@@ -34,8 +34,11 @@ Future<ProviderContainer> _mount(
   WidgetTester tester,
   FakeLocationPresence presence, {
   String? routeStatus,
+  ValueNotifier<bool>? shown,
 }) async {
   addTearDown(presence.dispose);
+  final visible = shown ?? ValueNotifier<bool>(true);
+  addTearDown(visible.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -44,18 +47,28 @@ Future<ProviderContainer> _mount(
           (ref) async => _day(routeStatus: routeStatus),
         ),
       ],
-      child: Consumer(
-        builder: (context, ref, _) {
-          ref.watch(workerPositionFeedProvider);
-          final sharing = ref.watch(locationSharingProvider).value;
-          return Text('sharing: $sharing', textDirection: TextDirection.ltr);
-        },
+      child: ValueListenableBuilder<bool>(
+        valueListenable: visible,
+        builder: (context, isShown, _) => !isShown
+            ? const SizedBox.shrink()
+            : Consumer(
+                builder: (context, ref, _) {
+                  ref.watch(workerPositionFeedProvider);
+                  final sharing = ref.watch(locationSharingProvider).value;
+                  return Text(
+                    'sharing: $sharing',
+                    textDirection: TextDirection.ltr,
+                  );
+                },
+              ),
       ),
     ),
   );
   await tester.pump();
   await tester.pump();
-  return ProviderScope.containerOf(tester.element(find.byType(Consumer)));
+  return ProviderScope.containerOf(
+    tester.element(find.byType(ValueListenableBuilder<bool>)),
+  );
 }
 
 LatLng? _dot(ProviderContainer container) =>
@@ -149,6 +162,7 @@ void main() {
         routeStatus: 'IN_PROGRESS',
       );
 
+      expect(find.text('sharing: true'), findsOneWidget);
       expect(presence.positionListens, 0);
       presence.emitPosition(-7.21, -35.91);
       await tester.pump();
@@ -163,6 +177,24 @@ void main() {
       expect(presence.positionListens, 1);
 
       await _lifecycle(tester, AppLifecycleState.paused);
+
+      expect(presence.positionListens, 0);
+      // Leaves the shared binding as it found it.
+      await _lifecycle(tester, AppLifecycleState.resumed);
+    });
+
+    testWidgets('feed_cancels_its_subscription_when_the_watcher_unmounts', (
+      tester,
+    ) async {
+      final presence = FakeLocationPresence(sharing: true);
+      final shown = ValueNotifier<bool>(true);
+      await _mount(tester, presence, shown: shown);
+      expect(presence.positionListens, 1);
+
+      // The home leaves the tree (e.g. a logout redirect to /entrar) while
+      // the app, and so its ProviderScope, lives on.
+      shown.value = false;
+      await tester.pump();
 
       expect(presence.positionListens, 0);
     });

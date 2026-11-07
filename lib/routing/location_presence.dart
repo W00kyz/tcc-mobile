@@ -85,8 +85,13 @@ final locationSharingProvider = StreamProvider<bool>((ref) {
 /// position reporter already feeds it from its own fixes (no second GPS
 /// loop). Clears the dot when sharing stops. Watch it from the home.
 ///
+/// Auto-disposing: once the home is gone (a logout redirect, say) the GPS
+/// subscription goes with it, instead of running on with no session.
+///
 ///     ref.watch(workerPositionFeedProvider);
-final workerPositionFeedProvider = Provider<void>((ref) {
+final Provider<void> workerPositionFeedProvider = Provider.autoDispose<void>((
+  ref,
+) {
   // Not in build: Riverpod forbids writing a provider while one initializes.
   ref.listen<AsyncValue<bool>>(locationSharingProvider, (_, next) {
     if (next.value == false) {
