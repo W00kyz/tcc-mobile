@@ -48,7 +48,7 @@ List<DayLogEntry> _log() => [
   _day(DateTime(2026, 10, 22)),
 ];
 
-/// The Recursos badge reads the appeal lists; keep them off the network and
+/// The Contestações badge reads the appeal lists; keep them off the network and
 /// the database.
 List<Override> _noAppealsBut(List<AppealableStop> contestable) => [
   appealEligibleProvider.overrideWith((_) async => contestable),
@@ -190,12 +190,12 @@ void main() {
     expect(find.text('1/100'), findsOneWidget);
   });
 
-  testWidgets('shortcuts to Meus dados, Recursos and Sair, each 48dp+', (
+  testWidgets('shortcuts to Meus dados, Contestações and Sair, each 48dp+', (
     tester,
   ) async {
     await _pump(tester);
 
-    for (final label in ['Meus dados', 'Recursos', 'Sair']) {
+    for (final label in ['Meus dados', 'Contestações', 'Sair']) {
       final tile = find.ancestor(
         of: find.text(label),
         matching: find.byType(ListTile),
@@ -205,7 +205,7 @@ void main() {
     }
   });
 
-  testWidgets('the Recursos row carries the contestable-points badge that '
+  testWidgets('the Contestações row carries the contestable-points badge that '
       'used to sit in the avatar menu', (tester) async {
     await _pump(
       tester,
@@ -222,7 +222,7 @@ void main() {
     );
 
     final row = find.ancestor(
-      of: find.text('Recursos'),
+      of: find.text('Contestações'),
       matching: find.byType(ListTile),
     );
     expect(

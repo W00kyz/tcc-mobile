@@ -110,7 +110,7 @@ void main() {
     }
 
     testWidgets(
-      'an appealable release shows the snackbar, and "Recorrer" opens the '
+      'an appealable release shows the snackbar, and "Contestar" opens the '
       "stop's appeal form",
       (tester) async {
         final db = await dbWithNotice();
@@ -137,7 +137,7 @@ void main() {
       },
     );
 
-    testWidgets('the "Recorrer" snackbar floats above "Escanear QR"', (
+    testWidgets('the "Contestar" snackbar floats above "Escanear QR"', (
       tester,
     ) async {
       final db = await dbWithNotice();

@@ -325,7 +325,7 @@ void main() {
       },
     );
 
-    testWidgets('"Recorrer" opens the appeal form of that stop', (
+    testWidgets('"Contestar" opens the appeal form of that stop', (
       tester,
     ) async {
       final store = parkedStore();

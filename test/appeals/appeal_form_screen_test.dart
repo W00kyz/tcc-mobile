@@ -180,7 +180,7 @@ void main() {
     },
   );
 
-  testWidgets('"Enviar recurso" waits for a reason', (tester) async {
+  testWidgets('"Enviar contestação" waits for a reason', (tester) async {
     await openForm(tester);
 
     final submit = tester.widget<FilledButton>(
@@ -265,7 +265,7 @@ void main() {
       await sendWith(tester, AppStrings.appealReasonOther);
       await confirmWarning(tester);
 
-      expect(find.text('Você já recorreu deste ponto.'), findsOneWidget);
+      expect(find.text('Você já contestou este ponto.'), findsOneWidget);
       expect(await outbox.blockedForRoute('r1'), isEmpty);
       expect(await released.noticeFor('s1'), isNull);
       expect(find.text('abrir'), findsOneWidget);

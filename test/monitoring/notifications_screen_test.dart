@@ -76,7 +76,7 @@ void main() {
   const kindLabels = {
     'ALERT': 'Alerta',
     'IMPEDIMENT_REPORTED': 'Impossibilidade',
-    'APPEAL_FILED': 'Recurso',
+    'APPEAL_FILED': 'Contestação',
   };
   for (final MapEntry(key: kind, value: label) in kindLabels.entries) {
     testWidgets('shows "$label" for a $kind notification', (tester) async {

@@ -122,7 +122,7 @@ void main() {
     expect(find.textContaining('Praça central ·'), findsNothing);
   });
 
-  testWidgets('lists "Meus recursos" with each status and the review', (
+  testWidgets('lists "Minhas contestações" with each status and the review', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -233,7 +233,7 @@ void main() {
       Finder button(String label) => find.widgetWithText(TextButton, label);
 
       testWidgets(
-        'an appealable stop still on the server list offers "Recorrer" '
+        'an appealable stop still on the server list offers "Contestar" '
         '(under its name, listed once) and "Descartar"',
         (tester) async {
           final db = await deviceWith(
@@ -297,7 +297,7 @@ void main() {
 
       testWidgets(
         'offline the server cannot say the window closed: an appealable '
-        'notice keeps "Recorrer"',
+        'notice keeps "Contestar"',
         (tester) async {
           final db = await deviceWith(
             'rs-1',

@@ -342,7 +342,7 @@ abstract final class AppStrings {
 
   // --- released stops with local data: blocked sync screen and /recursos
   // (alocação automática §7.5) ---
-  static const String releasedStopAppealButton = 'Recorrer';
+  static const String releasedStopAppealButton = 'Contestar';
   static const String releasedStopDiscardButton = 'Descartar';
   static const String releasedStopDiscardTitle = 'Descartar dados deste ponto?';
   static const String releasedStopDiscardBody =
@@ -359,7 +359,7 @@ abstract final class AppStrings {
 
   /// Under a released stop the worker can no longer appeal.
   static const String releasedStopNotAppealable =
-      'Não aceita recurso — você pode descartar os dados.';
+      'Não aceita contestação — você pode descartar os dados.';
 
   // --- impediment dialog (alocação automática §7.1) ---
   static const String impedimentReasonAccessBlocked = 'Acesso bloqueado';
@@ -368,23 +368,23 @@ abstract final class AppStrings {
   static const String impedimentReasonOther = 'Outro';
 
   // --- appeals (alocação automática §7.5) ---
-  static const String appealsTooltip = 'Recursos';
-  static const String appealsAppBarTitle = 'Recursos';
+  static const String appealsTooltip = 'Contestações';
+  static const String appealsAppBarTitle = 'Contestações';
   static const String appealsLocalTitle =
       'Pontos liberados com dados neste aparelho';
   static const String appealsEligibleTitle =
       'Pontos liberados que você pode contestar';
   static const String appealsEligibleEmpty = 'Nenhum ponto para contestar.';
-  static const String appealsEmptyTitle = 'Nenhum recurso por enquanto';
+  static const String appealsEmptyTitle = 'Nenhuma contestação por enquanto';
   static const String appealsEmptyBody =
       'Quando um ponto seu for liberado, você poderá contestar por aqui.';
-  static const String appealsMineTitle = 'Meus recursos';
-  static const String appealsMineEmpty = 'Você ainda não enviou recursos.';
+  static const String appealsMineTitle = 'Minhas contestações';
+  static const String appealsMineEmpty = 'Você ainda não enviou contestações.';
   static const String appealsLoadError =
-      'Não foi possível carregar os recursos.';
+      'Não foi possível carregar as contestações.';
   static const String releasedStopsSnackbar =
-      'Estes pontos foram liberados — você pode recorrer.';
-  static const String releasedStopsSnackbarAction = 'Recorrer';
+      'Estes pontos foram liberados — você pode contestar.';
+  static const String releasedStopsSnackbarAction = 'Contestar';
 
   /// The details line of a contestable point. [floor] is null for an
   /// outdoor place, which has none.
@@ -415,7 +415,7 @@ abstract final class AppStrings {
       note == null ? 'Por $reviewer' : '$reviewer: $note';
 
   // --- appeal form (alocação automática §7.5) ---
-  static const String appealFormTitle = 'Recorrer';
+  static const String appealFormTitle = 'Contestar';
   static const String appealReasonLabel = 'Motivo';
   static const String appealReasonNoSignal = 'Fiquei sem sinal';
   static const String appealReasonLeftBriefly = 'Saí rapidamente do campus';
@@ -424,17 +424,17 @@ abstract final class AppStrings {
   static const String appealNoteHint = 'Observação (opcional)';
   static const String appealClaimedTimeLabel = 'Horário declarado';
   static const String appealClaimedTimeNone = 'Não informado';
-  static const String appealSubmit = 'Enviar recurso';
+  static const String appealSubmit = 'Enviar contestação';
   static const String appealLocalDataWarning =
       'As fotos feitas offline neste ponto não serão enviadas com '
-      'o recurso e serão apagadas do aparelho.';
+      'a contestação e serão apagadas do aparelho.';
   static const String appealWarningConfirm = 'Enviar';
-  static const String appealSent = 'Recurso enviado.';
+  static const String appealSent = 'Contestação enviada.';
   static const String appealSentCleanupFailed =
-      'O recurso foi enviado, mas os dados deste ponto não puderam ser '
-      'apagados do aparelho. Toque em "Enviar recurso" de novo.';
+      'A contestação foi enviada, mas os dados deste ponto não puderam ser '
+      'apagados do aparelho. Toque em "Enviar contestação" de novo.';
   static const String appealSendError =
-      'Não foi possível enviar o recurso. Verifique a conexão e tente '
+      'Não foi possível enviar a contestação. Verifique a conexão e tente '
       'novamente.';
 
   /// `Motivo da liberação: <motivo>`.
@@ -446,10 +446,10 @@ abstract final class AppStrings {
     'NOT_OWNER' => 'Este ponto não é seu.',
     'NOT_RELEASED' => 'Este ponto não está liberado.',
     'REASON_NOT_APPEALABLE' =>
-      'Pontos liberados por impedimento não aceitam recurso.',
+      'Pontos liberados por impedimento não aceitam contestação.',
     'ALREADY_CHECKED_OUT' => 'A conclusão deste ponto já foi registrada.',
-    'WINDOW_EXPIRED' => 'O prazo para recorrer deste ponto terminou.',
-    'ALREADY_APPEALED' => 'Você já recorreu deste ponto.',
+    'WINDOW_EXPIRED' => 'O prazo para contestar este ponto terminou.',
+    'ALREADY_APPEALED' => 'Você já contestou este ponto.',
     _ => appealSendError,
   };
 
@@ -462,7 +462,7 @@ abstract final class AppStrings {
       'Avisos da gestora e alertas da rota aparecem aqui.';
   static const String notificationKindAlert = 'Alerta';
   static const String notificationKindImpedimentReported = 'Impossibilidade';
-  static const String notificationKindAppealFiled = 'Recurso';
+  static const String notificationKindAppealFiled = 'Contestação';
 
   /// `<kind> · <timestamp>` metadata line under a notification.
   static String notificationMeta(String kind, String timestamp) =>

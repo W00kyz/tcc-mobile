@@ -452,7 +452,8 @@ void main() {
     }
 
     Future<void> openAppeals(WidgetTester tester) async {
-      // The account avatar opens Perfil, whose shortcuts include "Recursos".
+      // The account avatar opens Perfil, whose shortcuts include
+      // "Contestações".
       await tester.tap(find.byTooltip(AppStrings.profileTooltip));
       await settle(tester);
       await tester.tap(find.text(AppStrings.appealsTooltip));
