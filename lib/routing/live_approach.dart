@@ -10,8 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
 import 'package:latlong2/latlong.dart';
 import 'package:route_monitor/auth/auth_providers.dart' show buildSessionDio;
-import 'package:route_monitor/execution/room_resolution.dart'
-    show haversineMeters;
+import 'package:route_monitor/execution/geo_distance.dart' show haversineMeters;
 import 'package:route_monitor/routing/approach_api.dart';
 import 'package:route_monitor/routing/building_card_model.dart';
 import 'package:route_monitor/routing/path_progress.dart';

@@ -9,8 +9,7 @@ import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 
-import 'package:route_monitor/execution/room_resolution.dart'
-    show haversineMeters;
+import 'package:route_monitor/execution/geo_distance.dart' show haversineMeters;
 import 'package:route_monitor/monitoring/location_mode.dart';
 import 'package:route_monitor/monitoring/monitoring_api.dart';
 import 'package:route_monitor/monitoring/ongoing_notification.dart';
