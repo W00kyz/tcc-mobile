@@ -97,6 +97,15 @@ class InMemorySyncMetaStore implements SyncMetaStore {
   @override
   Future<void> setClockOffsetSeconds(double seconds) async => offset = seconds;
 
+  SyncClockReference? clockReference;
+
+  @override
+  Future<SyncClockReference?> getClockReference() async => clockReference;
+
+  @override
+  Future<void> setClockReference(SyncClockReference reference) async =>
+      clockReference = reference;
+
   bool appInForeground = false;
 
   Set<String> acknowledgedRefusals = {};

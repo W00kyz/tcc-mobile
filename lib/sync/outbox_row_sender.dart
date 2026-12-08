@@ -5,6 +5,7 @@ import 'package:route_monitor/execution/execution_api.dart';
 import 'package:route_monitor/local/local_write_store.dart';
 import 'package:route_monitor/local/stop_progress_store.dart';
 import 'package:route_monitor/local/sync_meta_store.dart';
+import 'package:route_monitor/sync/scan_clock_offset.dart';
 
 /// Sends one outbox row to its endpoint and returns the server's `Date`
 /// (for the clock offset, spec Ruling 7), or null when the reply has none.
@@ -57,7 +58,7 @@ class OutboxRowSender {
       latitude: (payload['latitude'] as num?)?.toDouble(),
       longitude: (payload['longitude'] as num?)?.toDouble(),
       routeStopId: payload['route_stop_id'] as String?,
-      clientClockOffsetSeconds: await _syncMeta.getClockOffsetSeconds(),
+      clientClockOffsetSeconds: await _clockOffsetFor(payload),
     );
     await _stopProgress.upsertInProgress(
       response.result.routeStopId,
@@ -75,7 +76,7 @@ class OutboxRowSender {
       latitude: (payload['latitude'] as num?)?.toDouble(),
       longitude: (payload['longitude'] as num?)?.toDouble(),
       routeStopId: payload['route_stop_id'] as String?,
-      clientClockOffsetSeconds: await _syncMeta.getClockOffsetSeconds(),
+      clientClockOffsetSeconds: await _clockOffsetFor(payload),
       complaintsSuggestions: payload['complaints_suggestions'] as String?,
       // LEGACY: a row queued by an old build may still carry form fields in
       // its payload; they are deliberately not read, so the server never
@@ -98,13 +99,27 @@ class OutboxRowSender {
       longitude: (payload['longitude'] as num).toDouble(),
       accuracyM: (payload['accuracy_m'] as num?)?.toDouble(),
       completedAt: DateTime.parse(payload['completed_at'] as String),
-      clientClockOffsetSeconds: await _syncMeta.getClockOffsetSeconds(),
+      clientClockOffsetSeconds: await _clockOffsetFor(payload),
       complaintsSuggestions: payload['complaints_suggestions'] as String?,
     );
     // Already `done` since the tap; an upsert keeps it so even if the row
     // was cleared meanwhile, which `markDone` (update-only) would not.
     await _stopProgress.upsertDone(routeStopId, executionId);
     return serverDate;
+  }
+
+  /// The offset measured when the row was queued ([clientClockOffsetKey]),
+  /// even a null one: unknown stays unknown rather than borrowing the stored
+  /// offset, which a clock restored before this send would make look clean.
+  ///
+  /// LEGACY: a row queued by a build before the scan-time offset has no such
+  /// key; it keeps the old behavior, the offset stored at the last send, so
+  /// queues already on devices still go out.
+  Future<double?> _clockOffsetFor(Map<String, dynamic> payload) async {
+    if (!payload.containsKey(clientClockOffsetKey)) {
+      return _syncMeta.getClockOffsetSeconds();
+    }
+    return (payload[clientClockOffsetKey] as num?)?.toDouble();
   }
 
   Future<DateTime?> _performImpediment(Map<String, dynamic> payload) async {

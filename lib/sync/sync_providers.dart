@@ -10,7 +10,9 @@ import 'package:route_monitor/monitoring/monitoring_providers.dart'
     show silenceWatchdogProvider;
 import 'package:route_monitor/sync/connectivity.dart';
 import 'package:route_monitor/sync/location_refusal.dart';
+import 'package:route_monitor/sync/monotonic_clock.dart';
 import 'package:route_monitor/sync/refusal_notices.dart';
+import 'package:route_monitor/sync/scan_clock_offset.dart';
 import 'package:route_monitor/sync/stop_release.dart';
 import 'package:route_monitor/sync/sync_status.dart';
 import 'package:route_monitor/sync/sync_worker.dart';
@@ -19,6 +21,21 @@ import 'package:route_monitor/sync/sync_worker.dart';
 /// Ruling 7), on the one shared app database.
 final syncMetaStoreProvider = Provider<SyncMetaStore>(
   (ref) => DriftSyncMetaStore(ref.watch(appDatabaseProvider)),
+);
+
+/// The boot-relative clock behind scan-time clock offsets (`MainActivity`'s
+/// channel); a seam so tests inject a fake.
+final monotonicClockProvider = Provider<MonotonicClock>(
+  (ref) => const PlatformMonotonicClock(),
+);
+
+/// Measures each scan's clock offset against the last sync's reference,
+/// for `ExecutionRepository` to queue with the scan.
+final scanClockOffsetProvider = Provider<ScanClockOffset>(
+  (ref) => ScanClockOffset(
+    syncMeta: ref.watch(syncMetaStoreProvider),
+    clock: ref.watch(monotonicClockProvider),
+  ),
 );
 
 /// The stops the server released while this device still had writes for
@@ -108,6 +125,8 @@ final syncWorkerProvider = Provider<SyncWorker>((ref) {
     atomically: database.transaction,
     // A refused location completion takes its day-log point back.
     dayLog: ref.watch(dayLogStoreProvider),
+    // Keeps the reference each scan's clock offset is measured against.
+    monotonicClock: ref.watch(monotonicClockProvider),
     // Same rule as onScanDelivered.
     onLocationRefused: (refusal) {
       if (!ref.mounted) return;

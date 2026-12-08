@@ -14,7 +14,9 @@ import 'package:route_monitor/sync/blocked_scope.dart';
 import 'package:route_monitor/sync/connectivity.dart';
 import 'package:route_monitor/sync/location_refusal.dart';
 import 'package:route_monitor/sync/location_rejection.dart';
+import 'package:route_monitor/sync/monotonic_clock.dart';
 import 'package:route_monitor/sync/outbox_row_sender.dart';
+import 'package:route_monitor/sync/scan_clock_offset.dart';
 import 'package:route_monitor/sync/stop_release.dart';
 import 'package:route_monitor/sync/sync_error_class.dart';
 import 'package:route_monitor/sync/sync_progress.dart';
@@ -49,6 +51,7 @@ class SyncWorker {
     void Function(LocationRefusal refusal)? onLocationRefused,
     DayLogStore? dayLog,
     AtomicWrites atomically = runWritesPlainly,
+    this._monotonicClock,
     // A private field can't be an initializing formal with a public param
     // name, and `now` must stay public for callers to inject a fake clock.
     // ignore: prefer_initializing_formals
@@ -88,6 +91,9 @@ class SyncWorker {
   );
   final DayLogStore? _dayLog;
   final AtomicWrites _atomically;
+
+  /// Keeps the reference later scans are measured against; null keeps none.
+  final MonotonicClock? _monotonicClock;
   final StopProgressStore _stopProgress;
   final ExecutionApi _executionApi;
   final EvidenceApi _evidenceApi;
@@ -456,10 +462,16 @@ class SyncWorker {
     );
   }
 
+  /// Boot clock read before `_now()`: one instant (see [recordSyncClock]).
   Future<void> _recordOffset(DateTime? serverDate) async {
     if (serverDate == null) return;
-    final offsetSeconds = serverDate.difference(_now()).inMilliseconds / 1000.0;
-    await _syncMeta.setClockOffsetSeconds(offsetSeconds);
+    final reading = await _monotonicClock?.read();
+    await recordSyncClock(
+      _syncMeta,
+      serverDate: serverDate,
+      deviceNow: _now(),
+      reading: reading,
+    );
   }
 
   Future<void> _refresh(String routeId, {bool syncing = false}) async {

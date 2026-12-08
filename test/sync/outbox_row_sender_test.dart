@@ -73,6 +73,37 @@ PendingOperationRow _completionRow() => PendingOperationRow(
   nextAttemptAt: null,
 );
 
+/// A check-in queued at 10:00; [offset] is the scan-time clock offset
+/// entry, absent for a row queued by a build before it existed.
+PendingOperationRow _checkInRow({Map<String, dynamic> offset = const {}}) =>
+    PendingOperationRow(
+      id: 'ci-1',
+      kind: PendingOpKind.checkIn,
+      routeId: 'r1',
+      payload: {
+        'execution_id': 'exec-1',
+        'qr_payload': 'v1.floor.1.sig',
+        'latitude': null,
+        'longitude': null,
+        'scanned_at': '2026-10-31T10:00:00.000Z',
+        'idempotency_key': 'ci-1',
+        'route_stop_id': 'stop-1',
+        ...offset,
+      },
+      createdAt: 1,
+      state: PendingOpState.pending,
+      lastError: null,
+      attempts: 0,
+      nextAttemptAt: null,
+    );
+
+const Map<String, Object> _checkInReply = {
+  'route_stop_id': 'stop-1',
+  'execution_id': 'exec-1',
+  'geo_validation': 'INSIDE',
+  'validation_flags': <String>[],
+};
+
 void main() {
   late AppDatabase db;
   late DriftStopProgressStore progress;
@@ -192,5 +223,88 @@ void main() {
       senderOver(adapter).send(_completionRow()),
       throwsA(isA<DioException>()),
     );
+  });
+
+  group('client_clock_offset_seconds', () {
+    // The stored offset is what a send right after the worker restored the
+    // clock would measure: ~0, nothing to see.
+    setUp(() => meta.setClockOffsetSeconds(0.2));
+
+    test('a check-in sends the offset measured at the scan, not the stored '
+        'one', () async {
+      final adapter = _ScriptedAdapter(201, _checkInReply);
+
+      await senderOver(adapter).send(
+        _checkInRow(offset: {'client_clock_offset_seconds': 7200.4}),
+      );
+
+      final body = adapter.request!.data as Map<String, dynamic>;
+      expect(body['client_clock_offset_seconds'], 7200.4);
+    });
+
+    test('an offset unknown at the scan is sent unknown, never replaced by '
+        'the stored one', () async {
+      final adapter = _ScriptedAdapter(201, _checkInReply);
+
+      await senderOver(
+        adapter,
+      ).send(_checkInRow(offset: {'client_clock_offset_seconds': null}));
+
+      final body = adapter.request!.data as Map<String, dynamic>;
+      expect(body.containsKey('client_clock_offset_seconds'), isTrue);
+      expect(body['client_clock_offset_seconds'], isNull);
+    });
+
+    test('a legacy check-in row without the key falls back to the stored '
+        'offset', () async {
+      final adapter = _ScriptedAdapter(201, _checkInReply);
+
+      await senderOver(adapter).send(_checkInRow());
+
+      final body = adapter.request!.data as Map<String, dynamic>;
+      expect(body['client_clock_offset_seconds'], 0.2);
+    });
+
+    test('a check-out sends the offset of its payload', () async {
+      final adapter = _ScriptedAdapter(201, {
+        'route_stop_id': 'stop-1',
+        'execution_id': 'exec-1',
+        'checked_out_at': '2026-10-31T10:05:00Z',
+        'validation_flags': <String>[],
+      });
+      final checkIn = _checkInRow(
+        offset: {'client_clock_offset_seconds': 5400},
+      );
+      final row = PendingOperationRow(
+        id: 'co-1',
+        kind: PendingOpKind.checkOut,
+        routeId: 'r1',
+        payload: {
+          ...checkIn.payload,
+          'checkout_idempotency_key': 'co-1',
+        },
+        createdAt: 2,
+        state: PendingOpState.pending,
+        lastError: null,
+        attempts: 0,
+        nextAttemptAt: null,
+      );
+
+      await senderOver(adapter).send(row);
+
+      final body = adapter.request!.data as Map<String, dynamic>;
+      expect(body['client_clock_offset_seconds'], 5400.0);
+    });
+
+    test('a location completion sends the offset of its payload', () async {
+      final adapter = _ScriptedAdapter(201, {});
+      final row = _completionRow();
+      row.payload['client_clock_offset_seconds'] = -3600;
+
+      await senderOver(adapter).send(row);
+
+      final body = adapter.request!.data as Map<String, dynamic>;
+      expect(body['client_clock_offset_seconds'], -3600.0);
+    });
   });
 }

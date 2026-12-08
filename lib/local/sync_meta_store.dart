@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:route_monitor/local/app_database.dart';
+import 'package:route_monitor/local/sync_clock_reference.dart';
+
+export 'package:route_monitor/local/sync_clock_reference.dart';
 
 /// Flat key/value bookkeeping for the sync worker (spec Ruling 9). Values are
 /// stored as text in the `SyncMeta.value` column; each accessor owns its own
@@ -11,6 +14,13 @@ abstract class SyncMetaStore {
   Future<double?> getClockOffsetSeconds();
 
   Future<void> setClockOffsetSeconds(double seconds);
+
+  /// The server time and boot-relative clock at the last successful sync,
+  /// or null before the first one — what `ScanClockOffset` measures a scan's
+  /// clock offset against.
+  Future<SyncClockReference?> getClockReference();
+
+  Future<void> setClockReference(SyncClockReference reference);
 
   /// Whether the app was last seen in the foreground — written by
   /// `SyncTriggers` on each lifecycle change, read by the background drain,
@@ -35,6 +45,10 @@ class DriftSyncMetaStore implements SyncMetaStore {
 
   static const _clockOffsetKey = 'clock_offset_seconds';
 
+  /// JSON, see [SyncClockReference.toJsonText]. A key in the existing table:
+  /// no schema change, so no migration.
+  static const _clockReferenceKey = 'clock_reference';
+
   /// `'1'` / `'0'`. A row in SQLite rather than memory: the background drain
   /// runs on another isolate (or another engine) and shares only the file.
   static const _appInForegroundKey = 'app_in_foreground';
@@ -51,6 +65,16 @@ class DriftSyncMetaStore implements SyncMetaStore {
   @override
   Future<void> setClockOffsetSeconds(double seconds) =>
       _set(_clockOffsetKey, seconds.toString());
+
+  @override
+  Future<SyncClockReference?> getClockReference() async {
+    final raw = await _get(_clockReferenceKey);
+    return raw == null ? null : SyncClockReference.fromJsonText(raw);
+  }
+
+  @override
+  Future<void> setClockReference(SyncClockReference reference) =>
+      _set(_clockReferenceKey, reference.toJsonText());
 
   @override
   Future<bool> getAppInForeground() async =>

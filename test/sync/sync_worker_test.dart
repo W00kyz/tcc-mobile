@@ -17,6 +17,7 @@ import 'package:route_monitor/sync/sync_status.dart';
 import 'package:route_monitor/sync/sync_worker.dart';
 
 import '../support/fake_connectivity.dart';
+import '../support/fake_monotonic_clock.dart';
 
 DioException _dio({DioExceptionType? type, int? status, Object? body}) {
   final options = RequestOptions(path: '/x');
@@ -250,6 +251,15 @@ class _FakeSyncMetaStore implements SyncMetaStore {
 
   @override
   Future<void> setClockOffsetSeconds(double seconds) async => offset = seconds;
+
+  SyncClockReference? clockReference;
+
+  @override
+  Future<SyncClockReference?> getClockReference() async => clockReference;
+
+  @override
+  Future<void> setClockReference(SyncClockReference reference) async =>
+      clockReference = reference;
 
   bool appInForeground = false;
 
@@ -578,7 +588,7 @@ class _CapturingAdapter implements HttpClientAdapter {
 }
 
 class _Harness {
-  _Harness({ExecutionApi? api}) {
+  _Harness({ExecutionApi? api, this.monotonicClock}) {
     worker = SyncWorker(
       store,
       stopProgress,
@@ -595,8 +605,11 @@ class _Harness {
         if (scanCallbackError != null) throw scanCallbackError!;
       },
       onStopReleased: announcedReleases.add,
+      monotonicClock: monotonicClock,
     );
   }
+
+  final FakeMonotonicClock? monotonicClock;
 
   final log = <String>[];
   final deliveredScans = <DateTime>[];
@@ -1207,6 +1220,46 @@ void main() {
       expect(h.syncMeta.offset, closeTo(30, 0.001));
     },
   );
+
+  test('keeps the server date and the boot clock of each successful send as '
+      'the reference later scans are measured against', () async {
+    final clock = FakeMonotonicClock(elapsedRealtimeMs: 4000000, bootCount: 3);
+    final h = _Harness(monotonicClock: clock);
+    final serverDate = h.now.add(const Duration(seconds: 30));
+    h.executionApi.serverDate = serverDate;
+    h.store.seed('a', kind: PendingOpKind.checkIn, createdAt: 1);
+
+    await h.worker.syncRoute('route-R');
+
+    final reference = h.syncMeta.clockReference!;
+    expect(reference.serverDate, serverDate);
+    expect(reference.elapsedRealtimeMs, 4000000);
+    expect(reference.bootCount, 3);
+    expect(h.syncMeta.offset, closeTo(30, 0.001));
+  });
+
+  test('a send without a boot-clock reading still stores the offset but no '
+      'reference', () async {
+    final h = _Harness(monotonicClock: FakeMonotonicClock()..reading = null);
+    h.executionApi.serverDate = h.now;
+    h.store.seed('a', kind: PendingOpKind.checkIn, createdAt: 1);
+
+    await h.worker.syncRoute('route-R');
+
+    expect(h.syncMeta.offset, closeTo(0, 0.001));
+    expect(h.syncMeta.clockReference, isNull);
+  });
+
+  test('a reply without a Date keeps no reference', () async {
+    final clock = FakeMonotonicClock();
+    final h = _Harness(monotonicClock: clock);
+    h.store.seed('a', kind: PendingOpKind.checkIn, createdAt: 1);
+
+    await h.worker.syncRoute('route-R');
+
+    expect(h.syncMeta.clockReference, isNull);
+    expect(clock.reads, 0);
+  });
 
   test('sends the stored clock offset on the next check-in', () async {
     final h = _Harness();

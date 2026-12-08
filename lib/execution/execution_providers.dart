@@ -102,6 +102,7 @@ final executionRepositoryProvider = Provider<ExecutionRepository>(
     // transaction must cover all three.
     database: ref.watch(appDatabaseProvider),
     dayLog: ref.watch(dayLogStoreProvider),
+    scanClockOffset: ref.watch(scanClockOffsetProvider),
   ),
 );
 

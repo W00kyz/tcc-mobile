@@ -8,6 +8,7 @@ import 'package:route_monitor/local/day_log_store.dart';
 import 'package:route_monitor/local/local_write_store.dart';
 import 'package:route_monitor/local/stop_progress_store.dart';
 import 'package:route_monitor/routing/location_service.dart' show Coordinates;
+import 'package:route_monitor/sync/scan_clock_offset.dart';
 import 'package:route_monitor/sync/sync_worker.dart';
 import 'package:uuid/uuid.dart';
 
@@ -29,19 +30,29 @@ class ExecutionRepository {
     this._syncWorker, {
     required AppDatabase database,
     required DayLogStore dayLog,
+    ScanClockOffset? scanClockOffset,
   }) // Public named params can't be initializing formals for private fields
     // (same idiom as DioRouteRepository).
     // ignore: prefer_initializing_formals
     : _database = database,
        // Same reason as `_database` above.
        // ignore: prefer_initializing_formals
-       _dayLog = dayLog;
+       _dayLog = dayLog,
+       // Same reason as `_database` above.
+       // ignore: prefer_initializing_formals
+       _scanClockOffset = scanClockOffset;
 
   final LocalWriteStore _store;
   final StopProgressStore _stopProgress;
   final SyncWorker _syncWorker;
   final AppDatabase _database;
   final DayLogStore _dayLog;
+
+  /// Measures the clock offset at the scan/completion instant, queued under
+  /// [clientClockOffsetKey]. Null queues no such key, so the sender uses the
+  /// stored offset (the pre-scan-time behavior) — kept for callers that wire
+  /// no clock.
+  final ScanClockOffset? _scanClockOffset;
   static const _uuid = Uuid();
 
   /// [idempotencyKey], when supplied, is reused instead of generating a
@@ -69,6 +80,7 @@ class ExecutionRepository {
     final key = idempotencyKey ?? _uuid.v4();
     final executionId = _uuid.v4();
     final scannedAt = DateTime.now().toUtc();
+    final offset = await _clockOffsetEntry(scannedAt);
     await _store.enqueue(
       id: key,
       kind: PendingOpKind.checkIn,
@@ -83,6 +95,7 @@ class ExecutionRepository {
         'scanned_at': scannedAt.toIso8601String(),
         'idempotency_key': key,
         'route_stop_id': routeStopId,
+        ...offset,
       },
     );
     // Ruling 5: the stop turns IN_PROGRESS on device now, not after the 201.
@@ -115,15 +128,18 @@ class ExecutionRepository {
   }) async {
     final key = checkoutIdempotencyKey ?? _uuid.v4();
     final scannedAt = DateTime.now();
-    final payload = _checkOutPayload(
-      key: key,
-      routeStopId: routeStopId,
-      qrPayload: qrPayload,
-      scannedAt: scannedAt,
-      latitude: latitude,
-      longitude: longitude,
-      complaintsSuggestions: complaintsSuggestions,
-    );
+    final payload = {
+      ..._checkOutPayload(
+        key: key,
+        routeStopId: routeStopId,
+        qrPayload: qrPayload,
+        scannedAt: scannedAt,
+        latitude: latitude,
+        longitude: longitude,
+        complaintsSuggestions: complaintsSuggestions,
+      ),
+      ...await _clockOffsetEntry(scannedAt),
+    };
     // IMPORTANT: one transaction (redesign §6.8): the outbox row, the DONE
     // mark and the day log's point land together or not at all — a point
     // counted for a check-out that was never queued would be a lie, and a
@@ -143,6 +159,16 @@ class ExecutionRepository {
       if (queued) await _dayLog.recordStopDone(scannedAt);
     });
     unawaited(_syncWorker.syncRoute(routeId));
+  }
+
+  /// The scan-time clock offset as a payload entry, measured at [deviceNow]
+  /// (the instant the payload records), or no entry without a
+  /// [ScanClockOffset]. Measured before the write's transaction opens, like
+  /// the rest of the payload, to keep that transaction short.
+  Future<Map<String, double?>> _clockOffsetEntry(DateTime deviceNow) async {
+    final probe = _scanClockOffset;
+    if (probe == null) return const {};
+    return {clientClockOffsetKey: await probe.at(deviceNow)};
   }
 
   /// The `POST /check-outs` body as queued. `execution_id` is a fresh UUID
@@ -284,6 +310,7 @@ class ExecutionRepository {
       'completed_at': completedAt.toUtc().toIso8601String(),
       'complaints_suggestions': (note == null || note.isEmpty) ? null : note,
       'place_name': placeName,
+      ...await _clockOffsetEntry(completedAt),
     };
     // IMPORTANT: the day log's point lands in the same transaction as the
     // completion row and the DONE mark, like `checkOut`'s — a place-only
