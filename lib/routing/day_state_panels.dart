@@ -15,18 +15,39 @@ import 'package:route_monitor/routing/route_repository.dart';
 import 'package:route_monitor/routing/start_availability.dart';
 import 'package:route_monitor/sync/sync_providers.dart';
 import 'package:route_monitor/ui/app_theme.dart';
+import 'package:route_monitor/ui/motion.dart';
 
 // What the home shows outside a route being worked (redesign §6.10): no
 // service, the start bar (no route yet, paused), done, load error, the
 // loading skeleton, and a finished batch waiting for the network.
 
-/// "Hoje não tem serviço para você": no card, no start.
-class NoServicePanel extends StatelessWidget {
-  const NoServicePanel({super.key});
+/// "Hoje não tem serviço para você": no card, no start. A caption chip over
+/// the map, never a sheet — there is nothing in it to open, drag or close.
+/// Like the start bar it is bottom-anchored (see `startBarHeight`).
+///
+///     const NoServiceNotice() // inside the home's Stack
+class NoServiceNotice extends StatelessWidget {
+  const NoServiceNotice({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const _Panel(title: AppStrings.dayNoService);
+  Widget build(BuildContext context) {
+    return const Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(bottom: 16),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: EnterTransition(
+            rise: 24,
+            child: _StartBarCaption(text: AppStrings.dayNoService),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// What the start bar says: its button label, whether it can be pressed (and
@@ -102,9 +123,14 @@ class StartDayBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _captionAndButton(),
+        // Rises into place when the bar first shows (the day loaded, a
+        // pause); a rebuild of the same bar does not replay it.
+        child: EnterTransition(
+          rise: 24,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _captionAndButton(),
+          ),
         ),
       ),
     );

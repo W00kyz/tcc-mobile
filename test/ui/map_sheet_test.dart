@@ -66,6 +66,8 @@ void main() {
 
   testWidgets('the body scrolls under a fixed footer', (tester) async {
     await tester.pumpWidget(_harness());
+    // The sheet rises into place first; measure once it has landed.
+    await tester.pumpAndSettle();
     final footerTop = tester.getTopLeft(find.text('rodape')).dy;
 
     await tester.drag(find.text('linha 3'), const Offset(0, -2000));

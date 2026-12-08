@@ -4,6 +4,7 @@ import 'package:route_monitor/gamification/achievements.dart';
 import 'package:route_monitor/gamification/ink_stamp.dart';
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/ui/app_theme.dart';
+import 'package:route_monitor/ui/motion.dart';
 import 'package:route_monitor/ui/stamp_painters.dart';
 
 const int _perRow = 3;
@@ -26,10 +27,13 @@ class AchievementGrid extends StatelessWidget {
         return Wrap(
           runSpacing: 14,
           children: [
-            for (final a in achievements)
+            for (final (i, a) in achievements.indexed)
               SizedBox(
                 width: width,
-                child: _AchievementTile(progress: a),
+                child: EnterTransition(
+                  index: i,
+                  child: _AchievementTile(progress: a),
+                ),
               ),
           ],
         );
@@ -82,7 +86,8 @@ class _AchievementTile extends StatelessWidget {
         size: _stampSize,
         seed: id.index + 3,
         tiltDeg: _tilts[id.index],
-        mark: _mark(p.moss),
+        reward: true,
+        mark: _mark(p.ink),
       );
     }
     return CustomPaint(

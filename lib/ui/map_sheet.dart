@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:route_monitor/ui/app_theme.dart';
+import 'package:route_monitor/ui/motion.dart';
 
 /// The three heights of the home sheet (spec §6.2): closed, half (initial)
 /// and open. The closed one grows past 0.22 on a short screen (see
@@ -121,9 +122,14 @@ class _MapSheetState extends State<MapSheet> {
           bottomInset: bottomInset,
           hasFooter: widget.stickyFooter != null,
         );
-        return NotificationListener<DraggableScrollableNotification>(
-          onNotification: _onExtent,
-          child: _sheet(snaps, constraints.maxHeight),
+        // Rises into place when it first shows (a pin tapped, the route
+        // started); a sheet kept in the tree is not re-entered by a rebuild.
+        return EnterTransition(
+          rise: 48,
+          child: NotificationListener<DraggableScrollableNotification>(
+            onNotification: _onExtent,
+            child: _sheet(snaps, constraints.maxHeight),
+          ),
         );
       },
     );

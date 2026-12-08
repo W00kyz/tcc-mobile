@@ -153,9 +153,12 @@ class _ProgressDots extends StatelessWidget {
                 width: 7,
                 height: 7,
                 margin: const EdgeInsets.only(right: 4),
+                // A stamp earned: gold, outlined in deep gold so the dot
+                // still reads on the paper; an empty one is a plain rule.
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i < done ? palette.moss : palette.rule,
+                  color: i < done ? palette.gold : palette.rule,
+                  border: i < done ? Border.all(color: palette.goldDeep) : null,
                 ),
               ),
           ],
@@ -165,7 +168,7 @@ class _ProgressDots extends StatelessWidget {
   }
 }
 
-/// The ink avatar with the worker's initial; a tap opens Perfil, whose
+/// The brand avatar with the worker's initial; a tap opens Perfil, whose
 /// shortcuts reach Meus dados and Recursos. Badged with the points the worker
 /// can contest, so a pending appeal is visible from the map.
 class _AccountAvatar extends ConsumerWidget {
@@ -191,7 +194,7 @@ class _AccountAvatar extends ConsumerWidget {
     final p = Theme.of(context).extension<FieldPalette>() ?? FieldPalette.light;
     return CircleAvatar(
       radius: 20,
-      backgroundColor: p.ink,
+      backgroundColor: p.brand,
       foregroundColor: p.white,
       child: name.isEmpty
           ? const Icon(Icons.person_outline)

@@ -1,19 +1,23 @@
 ---
 name: Cartão do Lote (Field App)
-description: A Flutter field app for campus cleaning workers, built as a bakery loyalty card per building on a stone-grey map.
+description: A Flutter field app for campus cleaning workers, built as a bakery loyalty card per building on a campus map, in institutional blue with gold rewards.
 colors:
-  paper: "#EDEDEA"
-  card: "#DEDED9"
-  white: "#FAFAF8"
-  ink: "#1F1F1D"
-  muted: "#55554F"
-  moss: "#3E5C4A"
-  rule: "#BDBDB6"
-  brick: "#B5452F"
-  map-ground: "#E3E3DF"
-  map-road: "#F4F4F1"
-  map-building: "#D6D6D1"
-  inverse-surface: "#2F2F2C"
+  paper: "#EEF2F8"
+  card: "#DCE5F2"
+  white: "#FBFCFE"
+  ink: "#14213D"
+  muted: "#4A5870"
+  brand: "#1E4FA1"
+  brand-soft: "#D5E2F6"
+  moss: "#17744D"
+  gold: "#F2B01E"
+  gold-deep: "#8A5A00"
+  rule: "#B9C6DA"
+  brick: "#C2402A"
+  map-ground: "#E8EBEF"
+  map-road: "#F7F9FC"
+  map-building: "#D5DAE2"
+  inverse-surface: "#1B2A47"
 typography:
   display-card:
     fontFamily: "Bowlby One SC"
@@ -53,7 +57,7 @@ spacing:
   touch-min: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.brand}"
     textColor: "{colors.white}"
     rounded: "{rounded.pill}"
     height: "56px"
@@ -88,13 +92,13 @@ components:
     rounded: "{rounded.circle}"
     size: "48px"
   building-pin:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.white}"
     rounded: "{rounded.circle}"
     size: "40px"
     stemHeight: "10px"
   building-pin-complete:
-    backgroundColor: "{colors.muted}"
+    backgroundColor: "{colors.moss}"
     textColor: "{colors.white}"
     rounded: "{rounded.circle}"
     size: "40px"
@@ -105,7 +109,7 @@ components:
     rounded: "{rounded.sheet}"
     padding: "24px"
   start-bar:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.brand}"
     textColor: "{colors.white}"
     rounded: "{rounded.pill}"
     height: "56px"
@@ -122,44 +126,48 @@ Recorded from the shipped Flutter build (`lib/ui/app_theme.dart` and `lib/ui/*.d
 
 **Creative North Star: "The Bakery Loyalty Card"**
 
-Each building of the day's route is a stamp card: one circle per task, one row per floor. A task is stamped moss when the worker concludes it and the stamp falls onto the card; a task that cannot be done is stamped brick with a cross. The hour is added when the floor is checked out, and a full card is celebrated when a batch closes. The ground is stone-grey paper, the ink is graphite, a single moss stamp ink marks what is done and brick marks what is impossible. Material 3 supplies navigation and controls; the world lends only type, palette, density and the stamp gesture.
+Each building of the day's route is a stamp card: one circle per task, one row per floor. A task is stamped moss when the worker concludes it and the stamp falls onto the card; a task that cannot be done is stamped brick with a cross. The hour is added when the floor is checked out, and a full card is celebrated when a batch closes. The ground is cool paper under a campus map, the text is navy ink, institutional blue marks what to act on and where to go, moss stamp ink marks what is done, gold is the reward and brick marks what is impossible. Material 3 supplies navigation and controls; the world lends only type, palette, density and the stamp gesture.
 
-The user is a cleaning worker walking campus in sun or basement, one hand on the phone. The system is quiet, large-targeted and legible outdoors; colour is scarce so that marks can carry meaning.
+The user is a cleaning worker walking campus in sun or basement, one hand on the phone. The system is quiet, large-targeted and legible outdoors; colour has fixed jobs (act, done, reward, impossible) so that it never competes with the marks that carry meaning.
 
 **Key Characteristics:**
-- Monochrome stone and graphite, one moss accent, brick only for what is impossible or wrong.
-- The circle is the form for slots, progress dots and avatar; the building pin is a circle on a stem (a teardrop).
+- Institutional blue to act and to follow, emerald for done, gold for rewards, brick only for what is impossible or wrong, on cool paper neutrals.
+- The circle is the form for slots, progress dots and avatar; the building pin is a round head on a needle (a pushpin).
 - State is read by mark (stamp, dashed ring, empty, struck), never by colour alone.
 - Stamps sit a few degrees off-axis (-9 to +9 deg) with an irregular ink edge drawn in a `CustomPainter`.
 - Light theme only.
 
 ## Colors
 
-Cool stone greys with graphite ink and one muted green; no saturated hue except an alert brick.
+Cool paper neutrals tinted toward the brand blue, with four jobs for colour: institutional blue to act and to follow, emerald for done, gold for rewards, brick for what is impossible.
 
 ### Primary
-- **Graphite Ink** (`ink`): text, the primary button, the route line, dashed "next" rings. Also the Material `primary`.
+- **Institutional Blue** (`brand`): every action and the way to follow: the primary button and start bar, the route line to the next stop and its end ring, the worker's avatar, the pending pins, the open tab, the dashed "next" ring on a slot, the "Minha posição" icon. Material `primary`. Its tint `brand-soft` is the open tab's pill and `primaryContainer`.
 
 ### Secondary
-- **Moss Stamp Ink** (`moss`): a task concluded or done, success, progress; the stamped and done stamp. Material `secondary`.
+- **Moss Stamp Ink** (`moss`): a task concluded or done, success; the stamped and done stamp, a finished building's pin, the synced cloud. A deep emerald. Material `secondary`.
 
 ### Tertiary
+- **Reward Gold** (`gold`): the reward and nothing else: the day's progress dots, a streak or achievement stamp, the ring on the next building's pin. A fill, never text on a light surface (1.7:1 on paper); `gold-deep` outlines it there. Material `tertiary`.
 - **Brick Alert** (`brick`): error, blocked, silence, and the impossible stamp (a task the worker could not do, drawn as a brick disc with a cross). Also the "Sinalizar impossibilidade" text action. Material `error`. Never decoration.
 
 ### Neutral
-- **Stone Paper** (`paper`): app ground, sheet surface.
-- **Card Grey** (`card`): the floor card, batch card and fields (`surfaceContainer*`).
-- **Chalk White** (`white`): top bar, pending pins, secondary buttons, text on ink and moss.
-- **Muted Graphite** (`muted`): secondary copy (AA on paper); the fill of a finished building pin.
-- **Rule Grey** (`rule`): dividers, empty circles, card border (`outline`).
-- **Map Ground / Road / Building** (`map-ground`, `map-road`, `map-building`): the PMTiles style in greys.
-- **Inverse Surface** (`inverse-surface`): snackbar background.
+- **Cool Paper** (`paper`): app ground, sheet surface.
+- **Card Blue-Grey** (`card`): the floor card, batch card and fields (`surfaceContainer*`).
+- **Chalk White** (`white`): top bar, the tab bar, labels, text on brand, moss and brick.
+- **Navy Ink** (`ink`): text, the worker's dot, shadows.
+- **Slate** (`muted`): secondary copy (AA on paper).
+- **Rule Blue-Grey** (`rule`): dividers, empty circles, card border (`outline`).
+- **Map Ground / Road / Building** (`map-ground`, `map-road`, `map-building`): the PMTiles style (`infra/map/campus-style.json`), cool neutrals so the blue route and pins stand out, with green parks, blue water and sand arterial roads.
+- **Inverse Surface** (`inverse-surface`): snackbar background, a deep navy.
 
-Named constants outside the table, all in `app_theme.dart`: position halo (ink at 13%), QR scan scrim and overlay white, and a camera-chrome set (`kCameraChrome` #121211, dock, fade, control fill and line, slot line, soft and disabled text).
+Named constants outside the table, all in `app_theme.dart`: position halo (brand at 18%), QR scan scrim and overlay white, and a camera-chrome set (`kCameraChrome` #121211, dock, fade, control fill and line, slot line, soft and disabled text).
+
+Contrast is held by `test/ui/app_theme_test.dart`: ink and slate on every surface, white on brand, moss and brick, brand on paper and cards, ink on gold, moss and brick on paper.
 
 ### Named Rules
-**The Scarce Moss Rule.** Moss means a task is done. It is not an accent for buttons or links, and a finished building is grey, not moss.
-**The Brick Is Alarm Rule.** Brick appears only when something is wrong, blocked or impossible: the error colour, the impossible stamp and the action that reports it. Done is moss and impossible is brick; there is no blue.
+**The Four Jobs Rule.** Colour has one meaning each: blue is for acting and for the way to go, moss means a task is done (a finished building is moss, not grey), gold is a reward, brick is wrong. None of them is decoration, and none is read alone: state is always also a mark.
+**The Brick Is Alarm Rule.** Brick appears only when something is wrong, blocked or impossible: the error colour, the impossible stamp and the action that reports it.
 **The Theme-Only Colour Rule.** Screens read colour from `FieldPalette` / `ColorScheme`. A raw `Colors.*` or `Color(0x...)` outside `lib/ui/app_theme.dart` fails `test/ui/no_raw_colors_test.dart`; a colour with no token becomes a named constant in `app_theme.dart`.
 
 ## Typography
@@ -186,28 +194,38 @@ The scan footer is sticky at every sheet height. "Escanear QR" is disabled until
 
 ## Elevation & Depth
 
-Mostly tonal: paper on stone map, card grey on paper, hairline `rule` borders. The one lift is the map sheet (Material elevation 8, shadow colour `ink`). Snackbars float above the sheet via a computed bottom margin. Pins change state with a 120 ms transition; a selected pin grows 15% from its tip. A stamp lands with the one authored motion (see Stamp Slot).
+Mostly tonal: paper on stone map, card grey on paper, hairline `rule` borders. The one lift is the map sheet (Material elevation 8, shadow colour `ink`). Snackbars float above the sheet via a computed bottom margin. Pins change state with a 150 ms transition; a selected pin grows 15% from its tip. A stamp lands with the one *authored* motion (see Stamp Slot); everything else follows the Motion rules below.
+
+## Motion
+
+Motion explains where something came from or went; it is never decoration, and nothing loops but the route shimmer. All of it lives in `lib/ui/motion.dart`, with three speeds: fast (150 ms, a state changing in place), medium (260 ms, something travelling a short way) and enter (360 ms, something arriving), all `easeOutCubic`.
+
+- **Screens and tabs.** A pushed screen fades forward; switching tabs fades the new tab in with a 2% rise while the old one fades out (both stay mounted, so the map keeps its camera).
+- **Map.** The camera glides to a tapped pin or to the worker (260 ms) and gives way the moment anything else moves it. Only the way to the next stop is drawn, never the rest of the day: the pins already say where the other stops are. That path draws itself out from its start the first time it appears (a new next stop); a live path that is only refetched from the worker's new spot does not draw again. Once drawn, a white glint runs from the worker to the stop in 1.4 s and rests 1 s before running again, so the direction reads at a glance; it shows only on a real street path (never on a dashed approximation), stops under reduced motion and pauses with its tab. Pins pop up from their tips, staggered down the route, grey over 150 ms when their last task closes, and dim by fading.
+- **Sheet and bars.** The sheet rises 48 dp as it first shows; the start bar rises 24 dp. "Minha posição" pops in and out.
+- **Lists.** Rows and achievements fade in with a 12 dp rise, staggered by 45 ms for at most the first eight.
+- **Reduced motion.** With the system's remove-animations setting every one of these swaps instantly (`motionDuration` returns zero; enter transitions, route drawing and the camera glide skip themselves).
 
 ### Named Rules
 **The Hairline Over Shadow Rule.** Separate content with a `rule` border or tone step; only the map sheet carries a shadow.
 
 ## Shapes
 
-The circle is the form of the slot (48dp), the progress dot and the avatar. The building pin is a 40dp circle joined to a 10dp tapered stem (a teardrop), its tip standing on the building. Containers use fixed radii: sheet top corners 28dp, task dialog 28dp, floor card 16dp, primary button a 56dp-high pill (`StadiumBorder`). Empty and next circles are drawn as rings (1.5dp plain, 2dp dashed in ink, 18 dashes); released is struck diagonally.
+The circle is the form of the slot (48dp), the progress dot and the avatar. The building pin is a pushpin: a 40dp round head lit from its upper left like a ball, on a thin 16dp needle ending in a point with a small ground shadow, the point standing on the building. Containers use fixed radii: sheet top corners 28dp, task dialog 28dp, floor card 16dp, primary button a 56dp-high pill (`StadiumBorder`). Empty and next circles are drawn as rings (1.5dp plain, 2dp dashed in brand blue, 18 dashes); released is struck diagonally.
 
 ### Named Rules
-**The Mark-Not-Colour Rule.** Slot and pin states are distinguished by mark: moss stamp with a check and the hour (rotated, irregular ink edge) is done; the same stamp with no hour and a small cloud badge is stamped, waiting for the floor's exit scan; brick stamp with a cross is impossible; dashed ink ring is next; dashed ring with pulsing dot is in progress; empty rule ring is pending; struck circle is released; a small cloud icon also marks pending sync. A building pin carries its route number, or a check on grey when finished, and a dashed ring when it holds the next task. Every slot and pin also has a semantic label.
+**The Mark-Not-Colour Rule.** Slot and pin states are distinguished by mark: moss stamp with a check and the hour (rotated, irregular ink edge) is done; the same stamp with no hour and a small cloud badge is stamped, waiting for the floor's exit scan; brick stamp with a cross is impossible; dashed brand ring is next; dashed ring with pulsing dot is in progress; empty rule ring is pending; struck circle is released; a small cloud icon also marks pending sync. A building pin carries its route number, or a check when finished, and a dashed ring when it holds the next task. Every slot and pin also has a semantic label.
 
 ## Components
 
 ### Buttons
-- **Shape:** 56dp pill. **Primary:** ink fill, white label, Hanken 600, full width.
+- **Shape:** 56dp pill. **Primary:** brand-blue fill, white label, Hanken 600, full width.
 
 ### Map Sheet
 Draggable sheet, top corners 28dp, paper, 32x4 grip. Snaps 0.22 / 0.5 / 0.9, initial 0.5. On a short screen the closed snap grows (capped at 0.45) so the header and the scan button fit. Shown only while the route is in progress.
 
 ### Start Bar
-The sheet's stand-in before the route starts and while paused: a 56dp ink pill, full width with a 16dp gutter, bottom-anchored over the map. A paused route adds a paper caption chip (16dp radius, rule border) with the reason above it.
+The sheet's stand-in before the route starts and while paused: a 56dp brand-blue pill, full width with a 16dp gutter, bottom-anchored over the map. A paused route adds a paper caption chip (16dp radius, rule border) with the reason above it.
 
 ### Floor Card
 Card grey, 16dp radius, rule border, 12dp padding. Display title ("Complete N tarefas", or "Prédio concluído"), then one row per floor in route order: a 13sp 600 label over wrapping 48dp stamp slots.
@@ -221,7 +239,7 @@ The same card for a whole batch, shown only in the full-card moment when a batch
 The stamp drop is the one authored motion. A new stamp falls from scale 1.6 and opacity 0 to 1.0 in 260 ms (`easeOutBack`), turning from upright to its own tilt (-9 to +9 deg); at the impact a medium haptic fires and a ring of ink spreads from 1.0 to 1.35 of the stamp's radius, 35% to 0 opacity, over 320 ms. Moss for a concluded task, brick for an impossible one. Under reduced motion the swap is instant, with no haptic.
 
 ### Building Pin
-A teardrop: a 40dp circle on a 10dp stem, with the building name in a small paper label above it (hidden when the map is zoomed out). White with a rule outline and its route number when pending; grey with a white check when every task is closed; the next building wears the dashed ink ring.
+A pushpin: a 40dp round head on a 16dp needle, with the building name in a small paper label above it (hidden when the map is zoomed out). Brand blue with its white route number when pending; moss with a white check when every task is closed; the next building wears a dashed gold ring.
 
 ### Task Dialog
 Paper dialog, 28dp radius, 24dp padding, a close button in the corner. Service point and "Building · Floor" at the top, then the service type and, when it needs evidence, "Exige pelo menos 2 fotos"; a notes field (2000 characters), a camera action with removable thumbnails, and two actions: "Sinalizar impossibilidade" (text, brick) and "Concluir tarefa" (filled). Without a floor check-in, photos and "Concluir tarefa" are disabled with a notice; reporting impossibility always works and opens a second dialog for the reason.
@@ -236,11 +254,12 @@ Paper dialog, 28dp radius, 24dp padding, a close button in the corner. Service p
 - **Do** keep touch targets at 48dp or more, and the primary action a 56dp pill.
 - **Do** express state by mark and semantic label, with colour as reinforcement only.
 - **Do** keep the scan footer reachable at all three sheet heights, disabled (with the reason in words) rather than hidden when the worker is too far.
-- **Do** honour reduced motion by swapping instantly.
+- **Do** honour reduced motion by swapping instantly, and take durations and curves from `lib/ui/motion.dart`.
 
 ### Don't:
+- **Don't** loop an animation, the route shimmer excepted: a loop never lets a widget test settle (tests turn the shimmer off through `routeShimmerProvider`) and reads as pressure on a worker in the sun.
 - **Don't** use `Colors.*` or hex literals in screens.
-- **Don't** use moss as a decorative accent, brick for anything but what is wrong or impossible, or blue for anything.
+- **Don't** use blue for anything but acting and the way to go, moss for anything but done, gold for anything but a reward (or as text on a light surface), or brick for anything but what is wrong or impossible.
 - **Don't** set Bowlby One SC outside the floor card title and full-card headline.
 - **Don't** convey state with colour alone.
 - **Don't** download fonts at runtime.

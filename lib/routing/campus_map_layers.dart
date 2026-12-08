@@ -6,12 +6,13 @@ import 'package:route_monitor/routing/building_card_model.dart';
 import 'package:route_monitor/routing/campus_map.dart';
 import 'package:route_monitor/ui/app_theme.dart';
 import 'package:route_monitor/ui/building_pin.dart';
+import 'package:route_monitor/ui/motion.dart';
 
 // What [CampusMap] draws over the base map: legs, building pins, the
 // worker's dot and the "trajeto aproximado" caption.
 
 /// Wide enough for a 16-character label centred over the pin; tall enough
-/// for that label, a 4dp gap and the 50dp pin (40dp head, 10dp stem).
+/// for that label, a 4dp gap and the 56dp pin (40dp head, 16dp needle).
 const double _pinMarkerWidth = 200;
 const double _pinMarkerHeight = 96;
 
@@ -20,7 +21,7 @@ const double _pinMarkerHeight = 96;
 Polyline legPolyline(RouteMapLeg leg, FieldPalette p) {
   final (color, width) = switch (leg.kind) {
     LegKind.walked => (p.rule, 4.0),
-    LegKind.next => (p.moss, leg.walk ? 4.0 : 6.0),
+    LegKind.next => (p.brand, leg.walk ? 4.0 : 6.0),
     LegKind.rest => (p.ink, 3.0),
   };
   return Polyline(
@@ -65,12 +66,20 @@ Marker buildingMarker(
           // Pads the 40dp head up to a 48dp touch target; no bottom padding,
           // or the tip would float above the building.
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: BuildingPin(
-            building: building,
-            selected: selected,
-            dimmed: dimmed,
-            isNext: isNext,
-            showLabel: showLabel,
+          // Pops up from its tip, one after another down the route.
+          child: EnterTransition(
+            index: building.number - 1,
+            rise: 0,
+            scaleFrom: 0.5,
+            curve: Curves.easeOutBack,
+            alignment: Alignment.bottomCenter,
+            child: BuildingPin(
+              building: building,
+              selected: selected,
+              dimmed: dimmed,
+              isNext: isNext,
+              showLabel: showLabel,
+            ),
           ),
         ),
       ),
@@ -94,7 +103,7 @@ List<CircleMarker> routeLineCircles(RouteMapData data, FieldPalette p) {
   return [
     // With a walk in, the line starts under the worker's own dot.
     if (approach != null && approach.points.isNotEmpty && data.walkIn == null)
-      _lineCircle(approach.points.first, p.white, p.ink, 2),
+      _lineCircle(approach.points.first, p.white, p.brand, 2),
     // The next destination last, so it sits on top of any it overlaps.
     for (final leg in ends.where((l) => l.kind != LegKind.next))
       ?_destinationCircle(leg, p),
@@ -116,7 +125,7 @@ CircleMarker? _destinationCircle(RouteMapLeg leg, FieldPalette p) {
   if (leg.points.isEmpty) return null;
   final end = leg.points.last;
   if (leg.destinationDone) return _lineCircle(end, p.moss, p.moss, 2);
-  return _lineCircle(end, p.white, p.ink, leg.kind == LegKind.next ? 3 : 2);
+  return _lineCircle(end, p.white, p.brand, leg.kind == LegKind.next ? 3 : 2);
 }
 
 CircleMarker _lineCircle(LatLng point, Color fill, Color ring, double width) {
@@ -191,7 +200,7 @@ class ApproximateLegend extends StatelessWidget {
             SizedBox(
               width: 26,
               height: 3,
-              child: CustomPaint(painter: _DashSwatchPainter(p.ink)),
+              child: CustomPaint(painter: _DashSwatchPainter(p.brand)),
             ),
             const SizedBox(width: 8),
             Text(

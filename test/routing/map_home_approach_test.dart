@@ -106,6 +106,37 @@ void main() {
     expect(find.text(AppStrings.mapApproximateLegLabel), findsOneWidget);
   });
 
+  testWidgets('a refused path is asked again on its own, the worker still', (
+    tester,
+  ) async {
+    // The server has not heard of this device's last impediment yet: its
+    // next stop is another one, so its path is not for the card's stop.
+    final api = FakeApproachApi(
+      leg: const ApproachLeg(
+        routeStopId: 'other',
+        points: _street,
+        distanceM: 300,
+        durationS: 240,
+      ),
+    );
+    await pumpHome(tester, homeWith(repositoryWith(_route), approachApi: api));
+    await _locate(tester);
+    expect(find.text(AppStrings.mapApproximateLegLabel), findsOneWidget);
+
+    api.leg = const ApproachLeg(
+      routeStopId: 's2',
+      points: _street,
+      distanceM: 300,
+      durationS: 240,
+    );
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, hasLength(greaterThan(1)));
+    expect(_lines(tester).single.points, _street);
+    expect(find.text(AppStrings.mapApproximateLegLabel), findsNothing);
+  });
+
   testWidgets('the leg heads for the day model next task, past one reported '
       'impossible on this device', (tester) async {
     final store = InMemoryLocalWriteStore();

@@ -16,7 +16,7 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#E3E3DF"
+        "background-color": "#E8EBEF"
       }
     },
     {
@@ -32,7 +32,7 @@
         "college"
       ],
       "paint": {
-        "fill-color": "#DCDCD6"
+        "fill-color": "#E0E6EE"
       }
     },
     {
@@ -50,7 +50,7 @@
         "hospital"
       ],
       "paint": {
-        "fill-color": "#E3E3DF",
+        "fill-color": "#E8EBEF",
         "fill-opacity": 0.5
       }
     },
@@ -67,7 +67,7 @@
         "park"
       ],
       "paint": {
-        "fill-color": "#D7DED3"
+        "fill-color": "#CFE6C4"
       }
     },
     {
@@ -81,7 +81,7 @@
         "wood"
       ],
       "paint": {
-        "fill-color": "#CDD6C9"
+        "fill-color": "#BBDBB0"
       }
     },
     {
@@ -90,7 +90,7 @@
       "source": "campus",
       "source-layer": "water",
       "paint": {
-        "fill-color": "#C9D3D6"
+        "fill-color": "#B5D5EC"
       }
     },
     {
@@ -99,7 +99,7 @@
       "source": "campus",
       "source-layer": "waterway",
       "paint": {
-        "line-color": "#C9D3D6",
+        "line-color": "#B5D5EC",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -131,7 +131,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#CFCFC9",
+        "line-color": "#CDD2DA",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -163,7 +163,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#CFCFC9",
+        "line-color": "#CDD2DA",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -196,7 +196,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#CFCFC9",
+        "line-color": "#E0CC98",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -230,7 +230,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#CFCFC9",
+        "line-color": "#E0CC98",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -263,7 +263,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#C6C6C0",
+        "line-color": "#B5BCC8",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -299,7 +299,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F4F4F1",
+        "line-color": "#F7F9FC",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -331,7 +331,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#F4F4F1",
+        "line-color": "#F7F9FC",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -364,7 +364,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FAFAF8",
+        "line-color": "#FBEFCB",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -398,7 +398,7 @@
         "line-join": "round"
       },
       "paint": {
-        "line-color": "#FAFAF8",
+        "line-color": "#FBEFCB",
         "line-width": {
           "base": 1.4,
           "stops": [
@@ -421,8 +421,8 @@
       "source-layer": "building",
       "minzoom": 14,
       "paint": {
-        "fill-color": "#D6D6D1",
-        "fill-outline-color": "#C6C6C0"
+        "fill-color": "#D5DAE2",
+        "fill-outline-color": "#B5BCC8"
       }
     },
     {
@@ -462,8 +462,8 @@
         }
       },
       "paint": {
-        "text-color": "#7A7A73",
-        "text-halo-color": "#F4F4F1",
+        "text-color": "#5F6C84",
+        "text-halo-color": "#F7F9FC",
         "text-halo-width": 1.5
       }
     },
@@ -498,8 +498,8 @@
         "text-max-width": 8
       },
       "paint": {
-        "text-color": "#7A7A73",
-        "text-halo-color": "#F4F4F1",
+        "text-color": "#5F6C84",
+        "text-halo-color": "#F7F9FC",
         "text-halo-width": 1.5
       }
     },
@@ -529,8 +529,8 @@
         "text-max-width": 8
       },
       "paint": {
-        "text-color": "#55554F",
-        "text-halo-color": "#F4F4F1",
+        "text-color": "#3D4B66",
+        "text-halo-color": "#F7F9FC",
         "text-halo-width": 1.5
       }
     }

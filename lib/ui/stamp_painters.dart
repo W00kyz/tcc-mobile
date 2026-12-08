@@ -23,6 +23,8 @@ class StampPainter extends CustomPainter {
     this.ink = 1,
     this.showCheck = true,
     this.impossible = false,
+    this.tint,
+    this.wash = 0.13,
   });
 
   final int seed;
@@ -35,8 +37,14 @@ class StampPainter extends CustomPainter {
   /// A task the worker could not do: brick ink and a cross, never moss.
   final bool impossible;
 
-  /// The ink this stamp is printed in.
-  Color get color => impossible ? palette.brick : palette.moss;
+  /// The ink this stamp is printed in: [tint] when given (a reward stamp's
+  /// gold), else moss, or brick when [impossible].
+  final Color? tint;
+
+  /// How much of the ring's inside is washed with the ink, 0..1 at full ink.
+  final double wash;
+
+  Color get color => tint ?? (impossible ? palette.brick : palette.moss);
 
   /// 0..1, how far the ink has spread.
   final double ink;
@@ -72,7 +80,7 @@ class StampPainter extends CustomPainter {
     canvas
       ..drawPath(
         ring,
-        Paint()..color = color.withValues(alpha: 0.13 * ink),
+        Paint()..color = color.withValues(alpha: wash * ink),
       )
       ..drawPath(
         ring,
@@ -113,7 +121,9 @@ class StampPainter extends CustomPainter {
       old.seed != seed ||
       old.ink != ink ||
       old.showCheck != showCheck ||
-      old.impossible != impossible;
+      old.impossible != impossible ||
+      old.tint != tint ||
+      old.wash != wash;
 }
 
 /// The ring of ink that spreads out of a stamp as it lands: 1.0 to 1.35 of
@@ -148,10 +158,14 @@ enum RingKind { pending, next, inProgress, released, locked }
 
 /// Rings of the non-done states: plain, dashed, dashed with a dot, struck.
 class RingPainter extends CustomPainter {
-  RingPainter({required this.kind, required this.palette});
+  RingPainter({required this.kind, required this.palette, this.color});
 
   final RingKind kind;
   final FieldPalette palette;
+
+  /// The dashed ring's colour: brand by default; a pin's ring is gold, being
+  /// drawn on a brand-coloured head.
+  final Color? color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -161,14 +175,16 @@ class RingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = dashed ? 2 : 1.5
-      ..color = dashed && kind != RingKind.locked ? palette.ink : palette.rule;
+      ..color = dashed && kind != RingKind.locked
+          ? (color ?? palette.brand)
+          : palette.rule;
     if (dashed) {
       _dashedCircle(canvas, c, r, paint);
     } else {
       canvas.drawCircle(c, r, paint);
     }
     if (kind == RingKind.inProgress) {
-      canvas.drawCircle(c, r * 0.22, Paint()..color = palette.ink);
+      canvas.drawCircle(c, r * 0.22, Paint()..color = color ?? palette.brand);
     }
     if (kind == RingKind.released) _strike(canvas, c, r);
   }

@@ -14,6 +14,8 @@ import 'package:route_monitor/routing/building_card_model.dart';
 import 'package:route_monitor/routing/campus_map_layers.dart';
 import 'package:route_monitor/routing/live_approach.dart';
 import 'package:route_monitor/routing/route_repository.dart';
+import 'package:route_monitor/routing/route_reveal.dart';
+import 'package:route_monitor/routing/route_shimmer.dart';
 import 'package:route_monitor/ui/app_theme.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
@@ -52,12 +54,16 @@ class RouteMapData {
   final RouteMapLeg? walkIn;
   final RouteMapLeg? walkOut;
 
-  /// What the map strokes: [legs], then [approach] and its walks. While an
-  /// approach is live, the server's leg into the next stop (it starts at the
-  /// previous stop, not at the worker) is hidden rather than drawn twice.
+  /// What the map strokes: only the way to the next stop — the live
+  /// [approach] and its walks, or, before there is one, the server's leg into
+  /// the next stop — never the rest of the day. The pins already say where
+  /// the other stops are; a whole-day line only hid the map and the way to
+  /// walk now. The server's next leg (it starts at the previous stop, not at
+  /// the worker) gives way to a live approach rather than being drawn twice.
   List<RouteMapLeg> get drawnLegs => [
-    for (final leg in legs)
-      if (approach == null || leg.kind != LegKind.next) leg,
+    if (approach == null)
+      for (final leg in legs)
+        if (leg.kind == LegKind.next) leg,
     ?approach,
     ?walkIn,
     ?walkOut,
@@ -239,6 +245,7 @@ class CampusMap extends StatelessWidget {
     this.onMapTap,
     this.overlayPadding = const EdgeInsets.all(48),
     this.tileProviderOverride,
+    this.shimmer = false,
     super.key,
   });
 
@@ -263,6 +270,10 @@ class CampusMap extends StatelessWidget {
   /// The part of the map hidden by the top bar and the sheet: the camera
   /// fits the route inside the rest, and the caption sits above the sheet.
   final EdgeInsets overlayPadding;
+
+  /// A glint runs along the way to the next stop (see `RouteShimmer`). Off
+  /// by default: it loops, which widget tests cannot settle over.
+  final bool shimmer;
 
   /// Test seam: when set, the base map is a plain [TileLayer] fed by this
   /// provider instead of the PMTiles vector layer.
@@ -289,11 +300,8 @@ class CampusMap extends StatelessWidget {
               tileProviderOverride: tileProviderOverride,
               ground: p.mapGround,
             ),
-            PolylineLayer(
-              polylines: [
-                for (final leg in data.drawnLegs) legPolyline(leg, p),
-              ],
-            ),
+            RevealingPolylines(data: data, palette: p),
+            if (shimmer) RouteShimmer(data: data, palette: p),
             CircleLayer(circles: routeLineCircles(data, p)),
             // Rebuilt with the camera: the pin labels follow the zoom.
             Builder(

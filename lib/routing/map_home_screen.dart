@@ -9,7 +9,6 @@ import 'package:route_monitor/appeals/released_stop_listener.dart';
 import 'package:route_monitor/execution/task_dialog.dart';
 import 'package:route_monitor/gamification/full_card_trigger.dart';
 import 'package:route_monitor/l10n/strings.dart';
-import 'package:route_monitor/monitoring/collection_banner.dart';
 import 'package:route_monitor/monitoring/silence_banner.dart';
 import 'package:route_monitor/permissions/permission_providers.dart';
 import 'package:route_monitor/permissions/permission_states.dart';
@@ -17,6 +16,7 @@ import 'package:route_monitor/routing/batch_allocation.dart';
 import 'package:route_monitor/routing/batch_card_model.dart';
 import 'package:route_monitor/routing/building_card_model.dart';
 import 'package:route_monitor/routing/building_sheet.dart';
+import 'package:route_monitor/routing/camera_glide.dart';
 import 'package:route_monitor/routing/campus_map.dart';
 import 'package:route_monitor/routing/day_local_state.dart';
 import 'package:route_monitor/routing/day_state_panels.dart';
@@ -29,6 +29,7 @@ import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/released_cleanup.dart';
 import 'package:route_monitor/routing/route_providers.dart';
 import 'package:route_monitor/routing/route_repository.dart';
+import 'package:route_monitor/routing/route_shimmer.dart';
 import 'package:route_monitor/routing/selected_building.dart';
 import 'package:route_monitor/routing/start_availability.dart';
 import 'package:route_monitor/sync/location_refusal_listener.dart';
@@ -37,6 +38,7 @@ import 'package:route_monitor/sync/sync_snackbars.dart';
 import 'package:route_monitor/ui/app_theme.dart';
 import 'package:route_monitor/ui/floor_card.dart';
 import 'package:route_monitor/ui/map_sheet.dart';
+import 'package:route_monitor/ui/motion.dart';
 import 'package:route_monitor/ui/snackbar_lane.dart';
 import 'package:route_monitor/ui/sync_indicator.dart';
 
@@ -67,8 +69,10 @@ class MapHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<MapHomeScreen> createState() => _MapHomeScreenState();
 }
 
-class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
+class _MapHomeScreenState extends ConsumerState<MapHomeScreen>
+    with SingleTickerProviderStateMixin {
   final MapController _map = MapController();
+  late final CameraGlide _glide;
   final DraggableScrollableController _sheet = DraggableScrollableController();
   late final SnackbarLane _lane = SnackbarLane(
     contextOf: () => mounted ? context : null,
@@ -85,6 +89,10 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   /// The start bar shown in place of a sheet, as last built; null while a
   /// sheet shows.
   StartBarContent? _startBar;
+
+  /// The day has no route and no start (not a service day): the notice chip
+  /// shows instead of a sheet. As last built, like [_startBar].
+  bool _noService = false;
 
   /// A route is worked but no building is selected: no sheet, the map whole.
   /// As last built, like [_startBar].
@@ -107,6 +115,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _glide = CameraGlide(_map, vsync: this);
     _laneSlot = ref.read(homeSnackbarLaneProvider)..attach(_lane);
     // The dot as the map opens: with a route in progress the feed is off
     // and the position reporter only reads the GPS a full interval later, so
@@ -133,6 +142,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   void dispose() {
     _countdownOpens?.cancel();
     _laneSlot.detach(_lane);
+    _glide.dispose();
     _map.dispose();
     _sheet.dispose();
     super.dispose();
@@ -159,6 +169,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       deviceNow: now,
       locationShared: ref.watch(locationSharingProvider).value ?? false,
     );
+    _noService = day != null && day.route == null && _startBar == null;
     _rebuildWhenCountdownOpens(day, now);
     // Watched here so the automatic next-batch pull lives as long as the
     // screen does (spec §6.4), and its offline panel shows in the sheet.
@@ -246,7 +257,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
 
   /// No sheet over the map: the start bar shows instead, or the building
   /// sheet is hidden.
-  bool get _noSheet => _startBar != null || _sheetHidden;
+  bool get _noSheet => _startBar != null || _sheetHidden || _noService;
 
   /// The day once read (a reload keeps showing it); while the first read
   /// fails — Riverpod retries it meanwhile — the error and "Tentar de novo";
@@ -272,6 +283,10 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   double _bottomReach(BuildContext context) {
     if (_startBar != null) {
       return startBarHeight(context, withCaption: _startBar?.caption != null);
+    }
+    if (_noService) {
+      final inset = MediaQuery.paddingOf(context).bottom;
+      return (inset > 16 ? inset : 16) + kStartBarCaptionHeight;
     }
     return MediaQuery.paddingOf(context).bottom + _hiddenSheetReach;
   }
@@ -357,7 +372,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       controller: _map,
       onPinTap: _selectBuilding,
       onMapTap: _clearSelection,
-      // Symmetric: each pin's name is centred above its teardrop, so it
+      // Symmetric: each pin's name is centred above its pin head, so it
       // overhangs both sides equally.
       overlayPadding: EdgeInsets.fromLTRB(
         48,
@@ -368,6 +383,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
             : constraints.maxHeight * kMapSheetInitial + 24,
       ),
       tileProviderOverride: widget.mapTileProvider,
+      shimmer: ref.watch(routeShimmerProvider),
     );
   }
 
@@ -385,8 +401,6 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _topBar(route, local),
-              // Renders itself only while a route is IN_PROGRESS (RNF11).
-              const CollectionBanner(),
               // Renders itself only while the worker is silent (spec §7.3).
               const SilenceBanner(),
             ],
@@ -423,7 +437,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
         return Positioned(
           right: 16,
           bottom: above + 16,
-          child: Visibility(
+          child: _PopSwitch(
             visible: !hasSheet || size <= kMapSheetInitial + 0.05,
             child: _recenterButton(p),
           ),
@@ -440,7 +454,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
     return FloatingActionButton(
       heroTag: null,
       backgroundColor: sharing ? p.white : p.paper,
-      foregroundColor: sharing ? p.ink : p.muted,
+      foregroundColor: sharing ? p.brand : p.muted,
       elevation: sharing ? null : 0,
       tooltip: sharing
           ? AppStrings.myPositionTooltip
@@ -468,7 +482,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       );
     }
     final route = day.route;
-    if (route == null) return _panelSheet(const NoServicePanel());
+    if (route == null) return const NoServiceNotice();
     return switch (route.status) {
       // Final: a finished route is not reopened from the app (spec §2).
       'DONE' => _panelSheet(DonePanel(doneToday: dayDoneCount(route, local))),
@@ -539,7 +553,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
         .firstOrNull;
     if (building == null) return _clearSelection();
     ref.read(selectedBuildingProvider.notifier).select(building.buildingId);
-    _map.move(building.position, _map.camera.zoom);
+    _glideTo(building.position);
     _sheetToHalf();
   }
 
@@ -548,7 +562,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
   void _selectBuilding(DayBuilding building) {
     ref.read(selectedBuildingProvider.notifier).select(building.buildingId);
     _forgetStamp();
-    _map.move(building.position, _map.camera.zoom);
+    _glideTo(building.position);
     _sheetToHalf();
   }
 
@@ -564,6 +578,9 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       ),
     );
   }
+
+  void _glideTo(LatLng target) =>
+      _glide.centerOn(target, reduced: reducedMotion(context));
 
   void _clearSelection() => ref.read(selectedBuildingProvider.notifier).clear();
 
@@ -582,7 +599,7 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       _lane.show(SnackKind.action, AppStrings.routeLocationUnavailable);
       return;
     }
-    _map.move(position, _map.camera.zoom);
+    _glideTo(position);
   }
 
   /// One GPS read into the worker's dot; null when there is none now, and
@@ -606,4 +623,25 @@ class _MapHomeScreenState extends ConsumerState<MapHomeScreen> {
       return null;
     }
   }
+}
+
+/// Shows [child] by popping it in and takes it away by shrinking it out,
+/// leaving nothing in the tree once hidden.
+class _PopSwitch extends StatelessWidget {
+  const _PopSwitch({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: motionDuration(context, kMotionFast),
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(scale: animation, child: child),
+    ),
+    child: visible
+        ? KeyedSubtree(key: const ValueKey('pop-visible'), child: child)
+        : const SizedBox.shrink(key: ValueKey('pop-hidden')),
+  );
 }

@@ -346,7 +346,7 @@ void main() {
           .getRect(
             find.descendant(
               of: find.byKey(const ValueKey('pin-b2')),
-              matching: find.byKey(const ValueKey('pin-teardrop')),
+              matching: find.byKey(const ValueKey('pin-pushpin')),
             ),
           )
           .bottomCenter;
@@ -386,9 +386,7 @@ void main() {
       expect(tapped?.buildingId, 'b2');
     });
 
-    testWidgets('styles legs: next in moss 6px, the rest in ink 3px', (
-      tester,
-    ) async {
+    testWidgets('draws only the next leg, in brand blue 6px', (tester) async {
       await tester.pumpWidget(harness(twoBuildings));
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -396,12 +394,10 @@ void main() {
       final lines = tester
           .widget<PolylineLayer>(find.byType(PolylineLayer))
           .polylines;
-      expect(lines, hasLength(2));
-      expect((lines[0].color, lines[0].strokeWidth), (p.moss, 6));
-      expect((lines[1].color, lines[1].strokeWidth), (p.ink, 3));
-      // The second leg has no geometry: drawn dashed.
-      expect(lines[1].pattern.segments, isNotNull);
-      expect(lines[0].pattern.segments, isNull);
+      // The leg after it (no geometry, a straight hop) is not drawn at all.
+      expect(lines, hasLength(1));
+      expect((lines.single.color, lines.single.strokeWidth), (p.brand, 6));
+      expect(lines.single.pattern.segments, isNull);
     });
 
     testWidgets("draws the worker's position when known", (tester) async {
@@ -435,9 +431,22 @@ void main() {
       expect(tileLayer.tileProvider, isA<NoTilesTileProvider>());
     });
 
-    testWidgets('shows the "trajeto aproximado" caption when a leg is '
+    testWidgets('shows the "trajeto aproximado" caption when the next leg is '
         'straight, and hides it otherwise', (tester) async {
-      await tester.pumpWidget(harness(twoBuildings));
+      await tester.pumpWidget(
+        harness(
+          _routeWith([
+            _stop(id: 's1', order: 1, status: 'DONE', lat: -7.21, lng: -35.91),
+            _stop(
+              id: 's2',
+              order: 2,
+              status: 'PENDING',
+              lat: -7.213,
+              lng: -35.913,
+            ),
+          ]),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text(AppStrings.mapApproximateLegLabel), findsOneWidget);
 

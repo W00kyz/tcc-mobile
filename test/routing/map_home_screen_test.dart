@@ -70,6 +70,8 @@ void main() {
       );
 
       expect(find.text(AppStrings.dayNoService), findsOneWidget);
+      // A notice over the map, not a sheet: nothing to drag or to close.
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
       expect(find.byType(FloorCard), findsNothing);
       expect(find.text(AppStrings.routeStartButton), findsNothing);
       expect(find.byType(CampusMap), findsOneWidget);
@@ -250,12 +252,13 @@ void main() {
     },
   );
 
-  testWidgets('collection chip shows while the route is IN_PROGRESS', (
+  testWidgets('no collection chip on the map: the position button says it', (
     tester,
   ) async {
     await pumpHome(tester, homeWith(repositoryWith(_twoBuildings())));
 
-    expect(find.text(AppStrings.collectionChip), findsOneWidget);
+    expect(find.text(AppStrings.collectionChip), findsNothing);
+    expect(find.byTooltip(AppStrings.myPositionTooltip), findsOneWidget);
   });
 
   testWidgets('the silence chip shows "Sem localização há 12 min"', (

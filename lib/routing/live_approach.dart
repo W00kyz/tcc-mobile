@@ -14,6 +14,7 @@ import 'package:route_monitor/execution/room_resolution.dart'
     show haversineMeters;
 import 'package:route_monitor/routing/approach_api.dart';
 import 'package:route_monitor/routing/building_card_model.dart';
+import 'package:route_monitor/routing/path_progress.dart';
 import 'package:route_monitor/routing/route_repository.dart';
 
 /// The worker's last known position: the "Minha posição" read and every fix
@@ -101,6 +102,12 @@ class ApproachTracker {
   static const double minMoveM = 25;
   static const Duration minInterval = Duration(seconds: 15);
 
+  /// After a failed answer the street path is still missing, so the next try
+  /// comes sooner and without waiting for the worker to move: [retryInterval]
+  /// after the first failure, doubling each time up to [retryCap].
+  static const Duration retryInterval = Duration(seconds: 5);
+  static const Duration retryCap = Duration(seconds: 60);
+
   final ApproachApi _api;
   final DateTime Function() _now;
   final ApproachTarget target;
@@ -109,16 +116,41 @@ class ApproachTracker {
   LatLng? _fetchedFrom;
   DateTime? _fetchedAt;
   bool _inFlight = false;
+  bool _lastFailed = false;
+  int _failures = 0;
 
-  /// The last street path if any, else a straight hop from [position].
-  LiveApproach current(LatLng position) => _lastGood ?? _straightFrom(position);
+  /// An answer is on its way: another request would only race it.
+  bool get busy => _inFlight;
+
+  /// How long to wait before asking again after a failed answer; null while
+  /// the last answer was good. Doubles with every failure in a row (5, 10,
+  /// 20, 40, 60 s) so a worker without network is not asked every 5 s.
+  Duration? get retryIn {
+    if (!_lastFailed) return null;
+    final doubled = retryInterval * (1 << (_failures - 1).clamp(0, 10));
+    return doubled > retryCap ? retryCap : doubled;
+  }
+
+  /// What to draw right now: the last street path, cut to where the worker
+  /// stands on it. Null until the first answer — the map then keeps the
+  /// server's own leg rather than a straight hop that is only a guess. After
+  /// an answer that gave no street path at all, a straight hop from
+  /// [position].
+  LiveApproach? current(LatLng position) {
+    final good = _lastGood;
+    if (good != null) return _ahead(good, position);
+    return _lastFailed ? _straightFrom(position) : null;
+  }
 
   bool isDue(LatLng position) {
     final from = _fetchedFrom;
     final at = _fetchedAt;
     if (_inFlight) return false;
     if (from == null || at == null) return true;
-    if (_now().difference(at) < minInterval) return false;
+    final waited = _now().difference(at);
+    final retry = retryIn;
+    if (retry != null) return waited >= retry;
+    if (waited < minInterval) return false;
     return _metersBetween(from, position) > minMoveM;
   }
 
@@ -132,7 +164,13 @@ class ApproachTracker {
     _fetchedAt = _now();
     final leg = await _tryFetch(position);
     _inFlight = false;
-    if (leg == null || !_reachesTarget(leg)) return current(position);
+    if (leg == null || !_reachesTarget(leg)) {
+      _lastFailed = true;
+      _failures++;
+      return current(position) ?? _straightFrom(position);
+    }
+    _lastFailed = false;
+    _failures = 0;
     return _lastGood = LiveApproach(
       points: leg.points,
       approximate: false,
@@ -155,6 +193,16 @@ class ApproachTracker {
 
   bool _reachesTarget(ApproachLeg leg) =>
       leg.routeStopId == target.stopId && leg.points.length >= 2;
+
+  LiveApproach _ahead(LiveApproach good, LatLng position) {
+    final points = trimToProgress(good.points, position);
+    if (identical(points, good.points)) return good;
+    return LiveApproach(
+      points: points,
+      approximate: false,
+      destination: good.destination,
+    );
+  }
 
   LiveApproach _straightFrom(LatLng position) =>
       LiveApproach(points: [position, target.position], approximate: true);
@@ -216,6 +264,11 @@ class LiveApproachNotifier extends Notifier<LiveApproach?> {
   final ApproachTarget _target;
   late ApproachTracker _tracker;
 
+  /// Asks again after a failed answer even if the worker never moves: the
+  /// server may simply not have heard of this device's last impediment yet
+  /// (its "next stop" is then another one and the path is refused).
+  Timer? _retry;
+
   @override
   LiveApproach? build() {
     _tracker = ApproachTracker(
@@ -225,9 +278,11 @@ class LiveApproachNotifier extends Notifier<LiveApproach?> {
     );
     // Listened, not watched: a new position must not rebuild this notifier
     // and lose the tracker's throttle and last good path.
-    ref.listen<LatLng?>(workerPositionProvider, (_, position) {
-      if (position != null) _follow(position);
-    });
+    ref
+      ..onDispose(() => _retry?.cancel())
+      ..listen<LatLng?>(workerPositionProvider, (_, position) {
+        if (position != null) _follow(position);
+      });
     final position = ref.read(workerPositionProvider);
     if (position == null) return null;
     scheduleMicrotask(() => _follow(position));
@@ -238,10 +293,29 @@ class LiveApproachNotifier extends Notifier<LiveApproach?> {
     if (!ref.mounted) return;
     state = _tracker.current(position);
     if (!_tracker.isDue(position)) return;
+    _fetchFrom(position);
+  }
+
+  void _fetchFrom(LatLng position) {
     unawaited(
       _tracker.fetch(position).then((approach) {
-        if (ref.mounted) state = approach;
+        if (!ref.mounted) return;
+        state = approach;
+        _retryIfMissing();
       }),
     );
+  }
+
+  /// The timer, not the position feed, is what asks again: the retry must
+  /// happen whether or not the worker moved.
+  void _retryIfMissing() {
+    _retry?.cancel();
+    final wait = _tracker.retryIn;
+    if (wait == null) return;
+    _retry = Timer(wait, () {
+      final position = ref.read(workerPositionProvider);
+      if (!ref.mounted || position == null || _tracker.busy) return;
+      _fetchFrom(position);
+    });
   }
 }

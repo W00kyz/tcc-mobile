@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:route_monitor/l10n/strings.dart';
@@ -113,6 +114,12 @@ void main() {
         await _signal(tester, first);
 
         expect(repository.allocationCalls, ['nextBatch:r1']);
+        // The "Contestar" snackbar floats over the pin's spot; the worker
+        // swipes it away before tapping, and so does the test.
+        ScaffoldMessenger.of(
+          tester.element(find.byType(Scaffold).first),
+        ).hideCurrentSnackBar();
+        await tester.pumpAndSettle();
         // The new batch starts with no building selected.
         await tapPin(tester, 'b1');
         expect(slotOf('s2'), findsOneWidget);

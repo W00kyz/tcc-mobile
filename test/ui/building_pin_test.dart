@@ -81,8 +81,8 @@ void main() {
       host(BuildingPin(building: building([SlotState.pending]))),
     );
     final number = t.getRect(find.text('2'));
-    final pin = t.getRect(find.byKey(const ValueKey('pin-teardrop')));
-    expect(pin.size, const Size(40, 50));
+    final pin = t.getRect(find.byKey(const ValueKey('pin-pushpin')));
+    expect(pin.size, const Size(40, 56));
     expect(number.center.dy, closeTo(pin.top + 20, 1));
   });
 
@@ -123,7 +123,45 @@ void main() {
     await t.pumpWidget(
       host(BuildingPin(building: building([SlotState.pending]), dimmed: true)),
     );
-    expect(t.widget<Opacity>(find.byType(Opacity)).opacity, 0.45);
+    expect(
+      t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0.45,
+    );
+  });
+
+  testWidgets('dimming fades rather than snapping', (t) async {
+    final pin = building([SlotState.pending]);
+    await t.pumpWidget(host(BuildingPin(building: pin)));
+
+    await t.pumpWidget(host(BuildingPin(building: pin, dimmed: true)));
+    await t.pump(const Duration(milliseconds: 60));
+
+    // The outermost fade: the number's own switcher fades inside it.
+    final fade = t
+        .widgetList<FadeTransition>(
+          find.descendant(
+            of: find.byType(AnimatedOpacity),
+            matching: find.byType(FadeTransition),
+          ),
+        )
+        .first;
+    expect(fade.opacity.value, inExclusiveRange(0.45, 1));
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('the number gives way to the check once the building closes', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      host(BuildingPin(building: building([SlotState.pending]))),
+    );
+    expect(find.byKey(const ValueKey('pin-number')), findsOneWidget);
+
+    await t.pumpWidget(host(BuildingPin(building: building([SlotState.done]))));
+    await t.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('pin-check')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pin-number')), findsNothing);
   });
 
   testWidgets('showLabel false hides the name, never the number', (t) async {
@@ -167,7 +205,7 @@ void main() {
       ),
     );
     final label = t.getRect(find.text('Central de Aulas'));
-    final pin = t.getRect(find.byKey(const ValueKey('pin-teardrop')));
+    final pin = t.getRect(find.byKey(const ValueKey('pin-pushpin')));
     expect(label.bottom, lessThanOrEqualTo(pin.top));
     expect(label.center.dx, closeTo(pin.center.dx, 1));
   });

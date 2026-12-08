@@ -102,7 +102,7 @@ class _StreakCard extends StatelessWidget {
 
   Widget _header(FieldPalette p) => Row(
     children: [
-      const InkStamp(size: 28, seed: 11, tiltDeg: -7),
+      const InkStamp(size: 28, seed: 11, tiltDeg: -7, reward: true),
       const SizedBox(width: 10),
       Text(
         AppStrings.streakDays(currentStreak(log, today)),

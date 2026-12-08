@@ -6,6 +6,7 @@ import 'package:route_monitor/sync/sync_detail_sheet.dart';
 import 'package:route_monitor/sync/sync_providers.dart';
 import 'package:route_monitor/sync/sync_status.dart';
 import 'package:route_monitor/ui/app_theme.dart';
+import 'package:route_monitor/ui/motion.dart';
 
 /// The top bar's sync mark (redesign §6.7), read by shape and not by colour:
 /// a cloud with a moss check (all sent), a cloud with the pending count, or a
@@ -42,7 +43,12 @@ class SyncIndicator extends StatelessWidget {
         tooltip: label,
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: onTap,
-        icon: mark,
+        // The cloud changes with the sync state (sent, pending, blocked):
+        // a short cross-fade instead of a snap.
+        icon: AnimatedSwitcher(
+          duration: motionDuration(context, kMotionFast),
+          child: KeyedSubtree(key: ValueKey(label), child: mark),
+        ),
       ),
     );
   }

@@ -89,6 +89,75 @@ void main() {
       },
     );
 
+    test('before any answer there is nothing to draw, not a guess', () {
+      expect(tracker.current(_here), isNull);
+    });
+
+    test('a failed answer is retried after 5 s, without a move', () async {
+      api.error = StateError('503 OSRM_UNAVAILABLE');
+      await tracker.fetch(_here);
+
+      clock.advance(const Duration(seconds: 4));
+      expect(tracker.isDue(_here), isFalse);
+      clock.advance(const Duration(seconds: 1));
+      expect(tracker.isDue(_here), isTrue);
+    });
+
+    test(
+      'the wait doubles with every failure in a row, up to a minute',
+      () async {
+        api.error = StateError('503 OSRM_UNAVAILABLE');
+        final waits = <Duration?>[tracker.retryIn];
+        for (var i = 0; i < 6; i++) {
+          await tracker.fetch(_here);
+          waits.add(tracker.retryIn);
+        }
+
+        expect(waits, [
+          null,
+          const Duration(seconds: 5),
+          const Duration(seconds: 10),
+          const Duration(seconds: 20),
+          const Duration(seconds: 40),
+          const Duration(seconds: 60),
+          const Duration(seconds: 60),
+        ]);
+      },
+    );
+
+    test('a good answer clears the wait', () async {
+      api.error = StateError('503 OSRM_UNAVAILABLE');
+      await tracker.fetch(_here);
+      api.error = null;
+
+      await tracker.fetch(_here);
+
+      expect(tracker.retryIn, isNull);
+    });
+
+    test('the retry after a failure draws the street path', () async {
+      api.error = StateError('503 OSRM_UNAVAILABLE');
+      await tracker.fetch(_here);
+      api.error = null;
+      clock.advance(const Duration(seconds: 5));
+
+      final approach = await tracker.fetch(_here);
+
+      expect(approach.approximate, isFalse);
+      expect(tracker.isDue(_here), isFalse);
+    });
+
+    test('the path is cut at the worker as they walk along it', () async {
+      await tracker.fetch(_here);
+      const midway = LatLng(-7.2145, -35.9093);
+
+      final approach = tracker.current(midway)!;
+
+      expect(approach.points.first, midway);
+      expect(approach.points.last, _stopAt);
+      expect(approach.approximate, isFalse);
+    });
+
     test('a failure keeps the last good street path', () async {
       final good = await tracker.fetch(_here);
       api.error = StateError('503 OSRM_UNAVAILABLE');
@@ -144,13 +213,13 @@ void main() {
       expect(api.calls, isEmpty);
     });
 
-    test('a position draws a straight line, then the street path', () async {
+    test('a position draws nothing until the street path arrives', () async {
       final container = containerWith(api);
       final sub = container.listen(liveApproachProvider(_target), (_, _) {});
       addTearDown(sub.close);
 
       container.read(workerPositionProvider.notifier).update(_here);
-      expect(sub.read()?.approximate, isTrue);
+      expect(sub.read(), isNull);
       await pumpEventQueue();
 
       expect(sub.read()?.approximate, isFalse);

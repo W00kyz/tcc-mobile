@@ -162,7 +162,7 @@ class _StreakLine extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const InkStamp(size: 28, seed: 7, tiltDeg: -7),
+        const InkStamp(size: 28, seed: 7, tiltDeg: -7, reward: true),
         const SizedBox(width: 10),
         Text(
           AppStrings.streakDays(streak),

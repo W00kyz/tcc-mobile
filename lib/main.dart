@@ -18,6 +18,7 @@ import 'package:route_monitor/routing/map_home_screen.dart';
 import 'package:route_monitor/sync/sync_triggers.dart';
 import 'package:route_monitor/ui/app_shell.dart';
 import 'package:route_monitor/ui/app_theme.dart';
+import 'package:route_monitor/ui/fading_branches.dart';
 
 void main() {
   runApp(const ProviderScope(child: RouteMonitorApp()));
@@ -97,8 +98,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/permissoes',
         builder: (context, state) => const PermissionsScreen(),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
+        navigatorContainerBuilder: (_, shell, children) => FadingBranches(
+          currentIndex: shell.currentIndex,
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

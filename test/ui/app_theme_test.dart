@@ -22,12 +22,19 @@ double contrastRatio(Color a, Color b) {
 void main() {
   test('colorScheme maps tokens', () {
     final scheme = buildAppTheme().colorScheme;
-    expect(scheme.primary, const Color(0xFF1F1F1D));
-    expect(scheme.secondary, const Color(0xFF3E5C4A));
-    expect(scheme.error, const Color(0xFFB5452F));
-    expect(scheme.surface, const Color(0xFFEDEDEA));
-    expect(scheme.surfaceContainer, const Color(0xFFDEDED9));
-    expect(scheme.outline, const Color(0xFFBDBDB6));
+    const p = FieldPalette.light;
+    expect(scheme.primary, p.brand);
+    expect(scheme.primaryContainer, p.brandSoft);
+    expect(scheme.secondary, p.moss);
+    expect(scheme.tertiary, p.gold);
+    expect(scheme.error, p.brick);
+    expect(scheme.surface, p.paper);
+    expect(scheme.surfaceContainer, p.card);
+    expect(scheme.outline, p.rule);
+  });
+
+  test('the theme is one object, so the app never animates a theme swap', () {
+    expect(identical(buildAppTheme(), buildAppTheme()), isTrue);
   });
 
   test('text theme uses Hanken Grotesk', () {
@@ -58,12 +65,47 @@ void main() {
   test('FieldPalette is registered', () {
     final palette = buildAppTheme().extension<FieldPalette>();
     expect(palette, isNotNull);
-    expect(palette!.mapGround, const Color(0xFFE3E3DF));
+    expect(palette!.mapGround, const Color(0xFFE8EBEF));
   });
 
   test('muted on paper meets AA', () {
     const p = FieldPalette.light;
     expect(contrastRatio(p.muted, p.paper), greaterThanOrEqualTo(4.5));
+  });
+
+  group('the colour roles read outdoors (WCAG AA)', () {
+    const p = FieldPalette.light;
+
+    test('text on the surfaces it sits on', () {
+      for (final surface in [p.paper, p.card, p.white]) {
+        expect(contrastRatio(p.ink, surface), greaterThanOrEqualTo(7));
+        expect(contrastRatio(p.muted, surface), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('white on every filled colour', () {
+      for (final fill in [p.brand, p.moss, p.brick]) {
+        expect(contrastRatio(p.white, fill), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('brand and its tint as text and icon on paper and cards', () {
+      expect(contrastRatio(p.brand, p.paper), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.brand, p.card), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.brand, p.brandSoft), greaterThanOrEqualTo(4.5));
+    });
+
+    test('gold is a fill: ink reads on it, and it rings a brand head', () {
+      expect(contrastRatio(p.ink, p.gold), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.gold, p.brand), greaterThanOrEqualTo(3));
+      // On paper gold alone fails; its deep tone outlines it there.
+      expect(contrastRatio(p.goldDeep, p.paper), greaterThanOrEqualTo(4.5));
+    });
+
+    test('moss and brick marks stay legible on paper', () {
+      expect(contrastRatio(p.moss, p.paper), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.brick, p.paper), greaterThanOrEqualTo(4.5));
+    });
   });
 
   test('Hanken Grotesk ships one static file per weight', () {

@@ -7,6 +7,7 @@ import 'package:route_monitor/appeals/appeal_api.dart';
 import 'package:route_monitor/appeals/appeal_providers.dart';
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/ui/app_shell.dart';
+import 'package:route_monitor/ui/fading_branches.dart';
 
 /// A counter that lives in the Rota branch, to prove its state survives a
 /// round trip through the other tab.
@@ -50,8 +51,12 @@ Future<void> _pumpShell(WidgetTester tester, {int appealable = 0}) async {
   final router = GoRouter(
     initialLocation: '/rota',
     routes: [
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
+        navigatorContainerBuilder: (_, shell, children) => FadingBranches(
+          currentIndex: shell.currentIndex,
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

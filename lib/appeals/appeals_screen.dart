@@ -10,6 +10,7 @@ import 'package:route_monitor/l10n/floor_label.dart';
 import 'package:route_monitor/l10n/strings.dart';
 import 'package:route_monitor/local/released_stop_store.dart';
 import 'package:route_monitor/ui/empty_state.dart';
+import 'package:route_monitor/ui/motion.dart';
 
 /// `/contestacoes` (spec 2026-10-20-alocacao-automatica §7.5, §9), reachable
 /// whatever the route's state:
@@ -67,8 +68,11 @@ class AppealsScreen extends ConsumerWidget {
       children: [
         if (local.isNotEmpty) ...[
           const _SectionTitle(AppStrings.appealsLocalTitle),
-          for (final notice in local)
-            _LocalReleasedStop(notice: notice, eligible: eligible),
+          for (final (i, notice) in local.indexed)
+            EnterTransition(
+              index: i,
+              child: _LocalReleasedStop(notice: notice, eligible: eligible),
+            ),
         ],
         const _SectionTitle(AppStrings.appealsEligibleTitle),
         ..._section(
@@ -106,7 +110,10 @@ class AppealsScreen extends ConsumerWidget {
     ],
     error: (_, _) => const [_Note(AppStrings.appealsLoadError)],
     data: (list) => list.isNotEmpty
-        ? list.map(tile).toList()
+        ? [
+            for (final (i, item) in list.indexed)
+              EnterTransition(index: i, child: tile(item)),
+          ]
         : [if (empty != null) _Note(empty)],
   );
 }

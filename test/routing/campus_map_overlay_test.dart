@@ -82,11 +82,24 @@ void main() {
   final buildings = buildDayBuildings(_route, const {}, const {}, const {});
 
   group('the live first leg', () {
-    test('without a position the data is exactly as before', () {
+    test('without a position only the leg into the next stop is drawn', () {
       final data = buildRouteMapData(_route, buildings: buildings);
 
       expect(data.approach, isNull);
-      expect(data.drawnLegs, data.legs);
+      expect(data.legs, hasLength(2));
+      expect(data.drawnLegs, hasLength(1));
+      expect(data.drawnLegs.single.kind, LegKind.next);
+    });
+
+    test('the walked and the still-to-come legs are not drawn', () {
+      final data = buildRouteMapData(_route, buildings: buildings);
+
+      expect(
+        data.legs.where((l) => l.kind != LegKind.next),
+        isNotEmpty,
+        reason: 'the fixture has legs other than the next one',
+      );
+      expect(data.drawnLegs.where((l) => l.kind != LegKind.next), isEmpty);
     });
 
     test('replaces the server leg into the next stop instead of doubling '
@@ -98,11 +111,8 @@ void main() {
       );
 
       expect(data.legs, hasLength(2));
-      expect(data.drawnLegs, hasLength(2));
-      expect(
-        data.drawnLegs.where((l) => l.kind == LegKind.next).single,
-        same(data.approach),
-      );
+      expect(data.drawnLegs, hasLength(1));
+      expect(data.drawnLegs.single, same(data.approach));
       expect(data.approach!.points, _approach.points);
       expect(data.approach!.approximate, isFalse);
     });
@@ -202,20 +212,22 @@ void main() {
   group('circles on the route line', () {
     const p = FieldPalette.light;
 
-    test('sit at each leg endpoint: next with a thicker ring', () {
+    test('sit only at the end of the leg drawn, with the thicker ring', () {
       final data = buildRouteMapData(_route, buildings: buildings);
       final circles = routeLineCircles(data, p);
 
+      // s3's leg is not drawn, so it gets no circle either.
       expect(circles.map((c) => c.point), [
-        const LatLng(-7.216, -35.916), // s3, the straight leg's end
         const LatLng(-7.2129, -35.9129), // s2, the snapped line end
       ]);
-      expect((circles[0].color, circles[0].borderColor), (p.white, p.ink));
-      expect(circles[0].borderStrokeWidth, 2);
-      expect(circles[1].borderStrokeWidth, 3);
+      expect(
+        (circles.single.color, circles.single.borderColor),
+        (p.white, p.brand),
+      );
+      expect(circles.single.borderStrokeWidth, 3);
     });
 
-    test('a done destination fills moss', () {
+    test('a leg already walked is not drawn, so it has no circle', () {
       final walked = RouteSummary(
         id: 'r1',
         fieldWorkerName: 'João',
@@ -239,8 +251,8 @@ void main() {
         buildings: buildDayBuildings(walked, const {}, const {}, const {}),
       );
 
-      final circle = routeLineCircles(data, p).single;
-      expect((circle.color, circle.borderColor), (p.moss, p.moss));
+      expect(data.drawnLegs, isEmpty);
+      expect(routeLineCircles(data, p), isEmpty);
     });
 
     test('with a live approach: one at the worker end, one at its stop', () {
@@ -253,7 +265,6 @@ void main() {
 
       expect(circles.map((c) => c.point), [
         _approach.points.first,
-        const LatLng(-7.216, -35.916),
         _approach.points.last,
       ]);
       expect(circles.last.borderStrokeWidth, 3);
@@ -346,19 +357,18 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 100));
+    // The paths draw themselves out first; read them once whole.
+    await tester.pumpAndSettle();
 
     const p = FieldPalette.light;
     final lines = tester
         .widget<PolylineLayer>(find.byType(PolylineLayer))
         .polylines;
-    expect(lines.map((l) => l.points), [
-      [const LatLng(-7.213, -35.913), const LatLng(-7.216, -35.916)],
-      _approach.points,
-    ]);
-    expect((lines.last.color, lines.last.strokeWidth), (p.moss, 6));
+    // Only the way to the next stop: the leg after it is not drawn.
+    expect(lines.map((l) => l.points), [_approach.points]);
+    expect((lines.single.color, lines.single.strokeWidth), (p.brand, 6));
     final circles = tester.widget<CircleLayer>(find.byType(CircleLayer));
-    expect(circles.circles, hasLength(3));
+    expect(circles.circles, hasLength(2));
     expect(find.byKey(const ValueKey('worker-position')), findsOneWidget);
   });
 }

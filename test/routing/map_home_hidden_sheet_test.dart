@@ -56,7 +56,7 @@ void main() {
     expect(find.byType(DraggableScrollableSheet), findsNothing);
     expect(scanQrButton(), findsNothing);
     expect(find.byType(CampusMap), findsOneWidget);
-    expect(find.text(AppStrings.collectionChip), findsOneWidget);
+    expect(find.text(AppStrings.collectionChip), findsNothing);
   });
 
   testWidgets('"Minha posição" sits near the bottom edge with no sheet', (

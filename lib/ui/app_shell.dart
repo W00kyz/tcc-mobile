@@ -9,8 +9,9 @@ import 'package:route_monitor/l10n/strings.dart';
 /// a Material 3 bottom bar. Full-screen flows (scan, photos, notifications,
 /// forms) are pushed on the root navigator, so the bar is only ever on a tab.
 ///
-///     StatefulShellRoute.indexedStack(
+///     StatefulShellRoute(
 ///       builder: (_, _, shell) => AppShell(navigationShell: shell),
+///       navigatorContainerBuilder: (_, shell, kids) => FadingBranches(...),
 ///       branches: [...],
 ///     )
 class AppShell extends ConsumerWidget {

@@ -32,6 +32,7 @@ import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/map_home_screen.dart';
 import 'package:route_monitor/routing/route_providers.dart';
 import 'package:route_monitor/routing/route_repository.dart';
+import 'package:route_monitor/routing/route_shimmer.dart';
 import 'package:route_monitor/routing/selected_building.dart';
 import 'package:route_monitor/routing/start_availability.dart';
 import 'package:route_monitor/sync/connectivity.dart';
@@ -118,6 +119,8 @@ Widget homeWith(
       ),
       // A floor scan verifies its QR first: any `v1.<floor>.<n>.<sig>` here.
       qrVerifierProvider.overrideWithValue(FakeQrVerifier()),
+      // The route shimmer loops forever: pumpAndSettle would never return.
+      routeShimmerProvider.overrideWithValue(false),
       // The live first leg asks the server once a position is known.
       approachApiProvider.overrideWithValue(approachApi ?? FakeApproachApi()),
       // Online unless a test says otherwise: the next-batch controller the
@@ -248,7 +251,7 @@ Finder slotOf(String stopId) => find.byWidgetPredicate(
   (widget) => widget is StampSlot && widget.slot.stopId == stopId,
 );
 
-/// The pin of [buildingId], teardrop and name: a tap anywhere on it selects.
+/// The pin of [buildingId], pushpin and name: a tap anywhere on it selects.
 Finder pinCircle(String buildingId) => find.byKey(ValueKey('pin-$buildingId'));
 
 /// The floor card the sheet shows.
