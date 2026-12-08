@@ -30,6 +30,28 @@ void main() {
     expect(body['longitude'], -35.90);
     expect(body['reported_at'], '2026-09-07T12:30:00.000Z');
     expect(body['accuracy_m'], 8.5);
+    // Unknown offset: sent as null, like a check-in's.
+    expect(body.containsKey('client_clock_offset_seconds'), isTrue);
+    expect(body['client_clock_offset_seconds'], isNull);
+  });
+
+  test('reportPosition sends the capture-time clock offset', () async {
+    late RequestOptions captured;
+    final dio = Dio(BaseOptions(baseUrl: 'http://test'))
+      ..httpClientAdapter = _FakeAdapter(
+        statusCode: 202,
+        onRequest: (options) => captured = options,
+      );
+
+    await DioMonitoringApi(dio).reportPosition(
+      routeId: 'route-1',
+      latitude: -7.21,
+      longitude: -35.90,
+      reportedAt: DateTime.utc(2026, 9, 7, 12, 30),
+      clientClockOffsetSeconds: 7200.5,
+    );
+
+    expect((captured.data as Map)['client_clock_offset_seconds'], 7200.5);
   });
 
   test('reportPosition omits accuracy_m when not provided', () async {

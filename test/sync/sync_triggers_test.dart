@@ -51,6 +51,7 @@ class _FakeMonitoringApi implements MonitoringApi {
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   }) async => throw UnimplementedError('not exercised in this test');
 }
 

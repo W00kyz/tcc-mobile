@@ -287,6 +287,7 @@ class _NullApi implements MonitoringApi {
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   }) async {}
 
   @override

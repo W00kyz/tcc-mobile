@@ -80,30 +80,36 @@ class ExecutionRepository {
     final key = idempotencyKey ?? _uuid.v4();
     final executionId = _uuid.v4();
     final scannedAt = DateTime.now().toUtc();
-    final offset = await _clockOffsetEntry(scannedAt);
-    await _store.enqueue(
-      id: key,
-      kind: PendingOpKind.checkIn,
-      routeId: routeId,
-      payload: {
-        'execution_id': executionId,
-        'qr_payload': qrPayload,
-        'latitude': latitude,
-        'longitude': longitude,
-        // A String, never a DateTime — LocalWriteStore.enqueue jsonEncodes
-        // this map, which throws on a raw DateTime value.
-        'scanned_at': scannedAt.toIso8601String(),
-        'idempotency_key': key,
-        'route_stop_id': routeStopId,
-        ...offset,
-      },
-    );
-    // Ruling 5: the stop turns IN_PROGRESS on device now, not after the 201.
-    // A null routeStopId can't key a StopProgress row — the server resolves
-    // the room on sync and the worker records it then (Ruling 4).
-    if (routeStopId != null) {
-      await _stopProgress.upsertInProgress(routeStopId, executionId);
-    }
+    final payload = {
+      'execution_id': executionId,
+      'qr_payload': qrPayload,
+      'latitude': latitude,
+      'longitude': longitude,
+      // A String, never a DateTime — LocalWriteStore.enqueue jsonEncodes
+      // this map, which throws on a raw DateTime value.
+      'scanned_at': scannedAt.toIso8601String(),
+      'idempotency_key': key,
+      'route_stop_id': routeStopId,
+      ...await _clockOffsetEntry(scannedAt),
+    };
+    // IMPORTANT: one transaction, like `checkOut`'s: a queued check-in whose
+    // stop never turned IN_PROGRESS would leave the card open for a second
+    // scan, and an IN_PROGRESS stop with no queued check-in would never
+    // reach the server. Both land or neither does.
+    await _database.transaction(() async {
+      await _store.enqueue(
+        id: key,
+        kind: PendingOpKind.checkIn,
+        routeId: routeId,
+        payload: payload,
+      );
+      // Ruling 5: the stop turns IN_PROGRESS on device now, not after the
+      // 201. A null routeStopId can't key a StopProgress row — the server
+      // resolves the room on sync and the worker records it then (Ruling 4).
+      if (routeStopId != null) {
+        await _stopProgress.upsertInProgress(routeStopId, executionId);
+      }
+    });
     unawaited(_syncWorker.syncRoute(routeId));
     return executionId;
   }
@@ -206,6 +212,9 @@ class ExecutionRepository {
   ///
   /// [routeStopId] is null when [scope] is `ROUTE_REMAINDER` (the whole
   /// remainder of the route), populated when [scope] is `STOP`.
+  ///
+  /// A second report of the same [scope] and [routeStopId] while the first
+  /// is queued or delivered (a double tap) queues nothing.
   Future<void> reportImpediment({
     required String routeId,
     required String? routeStopId,
@@ -213,26 +222,41 @@ class ExecutionRepository {
     required String reason,
     String? note,
   }) async {
-    await _enqueueImpediment(
-      routeId: routeId,
-      routeStopId: routeStopId,
-      scope: scope,
-      reason: reason,
-      note: note,
+    await _database.transaction(
+      () => _enqueueImpediment(
+        routeId: routeId,
+        routeStopId: routeStopId,
+        scope: scope,
+        reason: reason,
+        note: note,
+      ),
     );
     unawaited(_syncWorker.syncRoute(routeId));
   }
 
-  Future<void> _enqueueImpediment({
+  /// Queues the impediment unless one of the same scope and stop is already
+  /// in the outbox; true when it queued a row. Must run inside a transaction:
+  /// drift serializes them, so two taps can't both pass the check.
+  ///
+  /// The `idempotency_key` is generated once, here, and travels in the
+  /// payload: every resend of this row carries the same key, so a resend
+  /// after a lost response gets the original impediment back instead of a
+  /// permanent error.
+  Future<bool> _enqueueImpediment({
     required String routeId,
     required String? routeStopId,
     required String scope,
     required String reason,
     required String? note,
   }) async {
-    final reportedAt = DateTime.now().toUtc();
+    final queued = await _store.hasImpediment(
+      routeId,
+      scope: scope,
+      routeStopId: routeStopId,
+    );
+    if (queued) return false;
     final key = _uuid.v4();
-    await _store.enqueue(
+    return _store.enqueue(
       id: key,
       kind: PendingOpKind.impediment,
       routeId: routeId,
@@ -244,7 +268,8 @@ class ExecutionRepository {
         'note': note,
         // A String, never a DateTime — LocalWriteStore.enqueue jsonEncodes
         // this map, which throws on a raw DateTime value.
-        'reported_at': reportedAt.toIso8601String(),
+        'reported_at': DateTime.now().toUtc().toIso8601String(),
+        'idempotency_key': key,
       },
     );
   }

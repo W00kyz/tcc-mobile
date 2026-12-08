@@ -15,6 +15,7 @@ import 'package:route_monitor/monitoring/monitoring_api.dart';
 import 'package:route_monitor/monitoring/ongoing_notification.dart';
 import 'package:route_monitor/monitoring/position_source.dart';
 import 'package:route_monitor/routing/location_service.dart';
+import 'package:route_monitor/sync/scan_clock_offset.dart';
 
 /// Builds the periodic timer that drives each report tick. Injected so tests
 /// can capture the callback and fire ticks deterministically instead of
@@ -48,6 +49,7 @@ class PositionReporter {
     required OngoingNotification notification,
     void Function(DateTime sentAt)? onPositionSent,
     void Function(Coordinates fix)? onFix,
+    ScanClockOffset? clockOffset,
     DateTime Function() now = DateTime.now,
     PeriodicTimerFactory createTimer = Timer.periodic,
   }) : _location = location,
@@ -56,6 +58,7 @@ class PositionReporter {
        _notification = notification,
        _onPositionSent = onPositionSent,
        _onFix = onFix,
+       _clockOffset = clockOffset,
        _now = now,
        _createTimer = createTimer;
 
@@ -67,6 +70,12 @@ class PositionReporter {
 
   /// Every fix read, sent or not: the map's live position and first leg.
   final void Function(Coordinates fix)? _onFix;
+
+  /// Measures each fix's clock offset the way a scan's is measured (against
+  /// the last sync, on the boot-relative clock), so the server can tell a
+  /// moved device clock from the position's `reported_at`. Null sends a null
+  /// offset — unknown, as with no sync reference or after a reboot.
+  final ScanClockOffset? _clockOffset;
   final DateTime Function() _now;
   final PeriodicTimerFactory _createTimer;
 
@@ -195,15 +204,19 @@ class PositionReporter {
     if (await _send(routeId, position)) _adjustCadence(position);
   }
 
-  /// Posts one fix; true when the server took it.
+  /// Posts one fix; true when the server took it. Called as soon as the fix
+  /// is read, so `sentAt` — `reported_at` and the instant the clock offset
+  /// is measured at — is the capture instant, before any network wait.
   Future<bool> _send(String routeId, Coordinates position) async {
     final sentAt = _now().toUtc();
+    final offset = await _clockOffsetAt(sentAt);
     try {
       await _api.reportPosition(
         routeId: routeId,
         latitude: position.latitude,
         longitude: position.longitude,
         reportedAt: sentAt,
+        clientClockOffsetSeconds: offset,
       );
     } on DioException catch (error) {
       // 409 = the backend rejected the fix because the route is no longer the
@@ -218,5 +231,17 @@ class PositionReporter {
     }
     _onPositionSent?.call(sentAt);
     return true;
+  }
+
+  /// The offset at [deviceNow], or null without a [ScanClockOffset] or when
+  /// measuring fails: a fix is never dropped for want of its offset.
+  Future<double?> _clockOffsetAt(DateTime deviceNow) async {
+    final probe = _clockOffset;
+    if (probe == null) return null;
+    try {
+      return await probe.at(deviceNow);
+    } on Object {
+      return null;
+    }
   }
 }

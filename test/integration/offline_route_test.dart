@@ -1092,6 +1092,7 @@ class _RecordingExecutionApi implements ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   }) async => throw UnimplementedError();
 
   List<String> get calls => _log.where((c) => c.startsWith('check')).toList();

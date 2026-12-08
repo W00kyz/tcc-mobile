@@ -175,6 +175,10 @@ abstract class ExecutionApi {
   /// (`RouteNotInProgress`/`StopNotReassignable` — "expected PENDING or
   /// IN_PROGRESS") is a hard failure for the sync worker: the report can never
   /// succeed for this route state.
+  ///
+  /// [idempotencyKey] makes a resend return the original impediment instead
+  /// of failing. LEGACY: null for a row queued before the key existed; the
+  /// body then omits the field, as those builds sent it.
   Future<void> reportImpediment({
     required String routeId,
     required String? routeStopId,
@@ -182,6 +186,7 @@ abstract class ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   });
 }
 
@@ -335,6 +340,7 @@ class DioExecutionApi implements ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   }) async {
     await _dio.post<Map<String, dynamic>>(
       '/routes/$routeId/impediments',
@@ -344,6 +350,7 @@ class DioExecutionApi implements ExecutionApi {
         'reason': reason,
         'note': note,
         'reported_at': reportedAt.toUtc().toIso8601String(),
+        'idempotency_key': ?idempotencyKey,
       },
     );
   }

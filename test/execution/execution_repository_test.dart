@@ -40,6 +40,19 @@ class _FakeLocalWriteStore implements LocalWriteStore {
 
   final Map<String, PendingOperationRow> _rows = {};
 
+  @override
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  }) async => _rows.values.any(
+    (row) =>
+        row.routeId == routeId &&
+        row.kind == PendingOpKind.impediment &&
+        row.payload['scope'] == scope &&
+        row.payload['route_stop_id'] == routeStopId,
+  );
+
   /// What the repository asked of the store, in order.
   final List<String> calls = [];
   int _tail = 0;

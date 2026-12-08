@@ -180,6 +180,7 @@ class FakeMonitoringApi implements MonitoringApi {
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   }) async => throw UnimplementedError();
 }
 
@@ -222,6 +223,19 @@ class InMemoryLocalWriteStore implements LocalWriteStore {
       yield _impededStopIds(routeId);
     }
   }
+
+  @override
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  }) async => _rows.values.any(
+    (row) =>
+        row.routeId == routeId &&
+        row.kind == PendingOpKind.impediment &&
+        row.payload['scope'] == scope &&
+        row.payload['route_stop_id'] == routeStopId,
+  );
 
   @override
   Future<bool> deletePendingPhoto(String operationId) async {

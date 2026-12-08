@@ -419,6 +419,7 @@ class _RecordingMonitoringApi implements MonitoringApi {
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   }) async {
     attempts++;
     // ignore: only_throw_errors — a fake replaying whatever the test injects.

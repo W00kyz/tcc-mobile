@@ -17,6 +17,8 @@ import 'package:route_monitor/routing/live_approach.dart'
     show workerPositionProvider;
 import 'package:route_monitor/routing/route_providers.dart'
     show locationServiceProvider, myDayProvider;
+import 'package:route_monitor/sync/sync_providers.dart'
+    show scanClockOffsetProvider;
 
 /// Scoped to the signed-in user, not to the session: the position reporter
 /// holds this client for the whole route, and a token refresh must not
@@ -62,6 +64,8 @@ final positionReporterProvider = Provider<PositionReporter>((ref) {
     positionSource: ref.watch(positionSourceProvider),
     api: ref.watch(monitoringApiProvider),
     notification: ref.watch(ongoingNotificationProvider),
+    // Each fix carries its clock offset, measured like a scan's.
+    clockOffset: ref.watch(scanClockOffsetProvider),
     // Read at each send, not watched: the watchdog is rebuilt when the
     // server's limits change, and that must not restart the reporter. A send
     // that lands after this reporter was disposed (another user) finds the

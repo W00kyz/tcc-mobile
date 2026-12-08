@@ -20,12 +20,17 @@ abstract class MonitoringApi {
   /// the caller (`PositionReporter`) swallows transient failures and stops on
   /// a 409 (the route is no longer `IN_PROGRESS`). Lets every error throw —
   /// there is no useful response body.
+  ///
+  /// [clientClockOffsetSeconds] is server minus device, in seconds, measured
+  /// when the fix was captured — the same field and sign a check-in sends;
+  /// null when unknown (no sync reference yet, or a reboot since).
   Future<void> reportPosition({
     required String routeId,
     required double latitude,
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   });
 
   /// The worker's in-app notifications, newest first (`GET /notifications/me`).
@@ -54,6 +59,7 @@ class DioMonitoringApi implements MonitoringApi {
     required double longitude,
     required DateTime reportedAt,
     double? accuracyM,
+    double? clientClockOffsetSeconds,
   }) async {
     await _dio.post<void>(
       '/worker-positions',
@@ -63,6 +69,7 @@ class DioMonitoringApi implements MonitoringApi {
         'longitude': longitude,
         'reported_at': reportedAt.toUtc().toIso8601String(),
         'accuracy_m': ?accuracyM,
+        'client_clock_offset_seconds': clientClockOffsetSeconds,
       },
     );
   }

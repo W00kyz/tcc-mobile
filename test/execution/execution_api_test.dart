@@ -293,8 +293,32 @@ void main() {
       expect(body['reason'], 'ROOM_LOCKED');
       expect(body['note'], 'Sala trancada.');
       expect(body['reported_at'], '2026-08-25T08:20:00.000Z');
+      // LEGACY: no key given, no field sent — as before the key existed.
+      expect(body.containsKey('idempotency_key'), isFalse);
     },
   );
+
+  test('reportImpediment sends the idempotency_key it is given', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'http://test'));
+    late RequestOptions captured;
+    dio.httpClientAdapter = _FakeAdapter(
+      statusCode: 201,
+      body: {'id': 'imp-1', 'status': 'OPEN'},
+      onRequest: (options) => captured = options,
+    );
+
+    await DioExecutionApi(dio).reportImpediment(
+      routeId: 'route-1',
+      routeStopId: 'stop-1',
+      scope: 'STOP',
+      reason: 'ROOM_LOCKED',
+      reportedAt: DateTime.utc(2026, 8, 25, 8, 20),
+      idempotencyKey: '7d3c1f9e-0000-4000-8000-000000000001',
+    );
+
+    final body = captured.data as Map;
+    expect(body['idempotency_key'], '7d3c1f9e-0000-4000-8000-000000000001');
+  });
 
   test(
     'reportImpediment sends a null route_stop_id for a ROUTE_REMAINDER scope',

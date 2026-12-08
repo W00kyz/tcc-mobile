@@ -214,11 +214,21 @@ class _WeekDay extends StatelessWidget {
 
 /// Meus dados, Recursos, Encerrar por hoje (only while a route is in
 /// progress) and Sair, as plain 56dp list rows.
-class _ProfileShortcuts extends ConsumerWidget {
+class _ProfileShortcuts extends ConsumerStatefulWidget {
   const _ProfileShortcuts();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProfileShortcuts> createState() => _ProfileShortcutsState();
+}
+
+class _ProfileShortcutsState extends ConsumerState<_ProfileShortcuts> {
+  /// Set from the first tap on "Encerrar por hoje" until its reason dialog is
+  /// cancelled (or the screen pops): a double tap must not open a second
+  /// dialog and hand the route back twice.
+  bool _endingDay = false;
+
+  @override
+  Widget build(BuildContext context) {
     final p = Theme.of(context).extension<FieldPalette>() ?? FieldPalette.light;
     final route = ref.watch(myDayProvider).value?.route;
     return DecoratedBox(
@@ -256,7 +266,9 @@ class _ProfileShortcuts extends ConsumerWidget {
     return _row(
       const Icon(Icons.event_busy_outlined),
       AppStrings.profileEndDay,
-      open == null ? () => unawaited(_endDay(context, ref, route)) : null,
+      open == null && !_endingDay
+          ? () => unawaited(_endDay(context, ref, route))
+          : null,
       subtitle: open == null
           ? AppStrings.profileEndDaySubtitle
           : AppStrings.endDayFinishOpenFloor(
@@ -299,8 +311,14 @@ class _ProfileShortcuts extends ConsumerWidget {
     WidgetRef ref,
     RouteSummary route,
   ) async {
+    if (_endingDay) return;
+    setState(() => _endingDay = true);
     final reason = await showImpossibilityReasonDialog(context);
-    if (reason == null || !context.mounted) return;
+    if (!context.mounted) return;
+    if (reason == null) {
+      setState(() => _endingDay = false);
+      return;
+    }
     // Captured before any await: this screen is gone once it pops.
     final container = ProviderScope.containerOf(context);
     final notify = homeNotifier(ref, context);

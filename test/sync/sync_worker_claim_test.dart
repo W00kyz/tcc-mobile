@@ -29,6 +29,7 @@ class _GatedImpedimentApi implements ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   }) async {
     impedimentCalls++;
     if (!firstSendStarted.isCompleted) {

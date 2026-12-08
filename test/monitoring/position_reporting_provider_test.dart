@@ -15,7 +15,12 @@ import 'package:route_monitor/monitoring/position_source.dart';
 import 'package:route_monitor/monitoring/silence_watchdog.dart';
 import 'package:route_monitor/routing/location_service.dart';
 import 'package:route_monitor/routing/route_providers.dart';
+import 'package:route_monitor/sync/scan_clock_offset.dart';
+import 'package:route_monitor/sync/sync_providers.dart'
+    show scanClockOffsetProvider;
 
+import '../routing/map_home_fakes.dart' show InMemorySyncMetaStore;
+import '../support/fake_monotonic_clock.dart';
 import '../support/fake_route_repository.dart';
 
 /// The background-mode path with the screen locked: no widget builds, the
@@ -52,6 +57,14 @@ void main() {
         locationServiceProvider.overrideWithValue(_NullLocation()),
         ongoingNotificationProvider.overrideWithValue(_NullNotification()),
         localSchedulerProvider.overrideWithValue(scheduler),
+        // Each fix measures its clock offset: the boot clock and the sync
+        // reference are platform/database seams too.
+        scanClockOffsetProvider.overrideWithValue(
+          ScanClockOffset(
+            syncMeta: InMemorySyncMetaStore(),
+            clock: FakeMonotonicClock(),
+          ),
+        ),
       ],
     );
     addTearDown(container.dispose);

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:route_monitor/local/app_database.dart';
 import 'package:route_monitor/local/outbox_evidence_queries.dart';
+import 'package:route_monitor/local/outbox_impediment_queries.dart';
 import 'package:route_monitor/local/pending_operation.dart';
 import 'package:route_monitor/local/pending_operation_mapper.dart';
 
@@ -145,6 +146,15 @@ abstract class LocalWriteStore {
   /// changes. An impeded task is drawn as such from the tap on, long before
   /// the server releases the stop.
   Stream<Set<String>> watchImpededStopIds(String routeId);
+
+  /// Whether [routeId] already has an impediment of [scope] for
+  /// [routeStopId] (null for `ROUTE_REMAINDER`), in any state: a second
+  /// report of the same thing must not be queued, sent or not.
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  });
 }
 
 class DriftLocalWriteStore implements LocalWriteStore {
@@ -327,21 +337,15 @@ class DriftLocalWriteStore implements LocalWriteStore {
   }
 
   @override
-  Stream<Set<String>> watchImpededStopIds(String routeId) {
-    final query = _db.select(_db.pendingOperations)
-      ..where(
-        (row) =>
-            row.routeId.equals(routeId) &
-            row.kind.equals(PendingOpKind.impediment.name),
-      );
-    return query.watch().map(
-      (rows) => {
-        for (final row in rows.map(pendingOperationRowOf))
-          if (row.payload['scope'] == 'STOP')
-            if (row.payload['route_stop_id'] case final String stopId) stopId,
-      },
-    );
-  }
+  Stream<Set<String>> watchImpededStopIds(String routeId) =>
+      impedimentRowsOf(_db, routeId).watch().map(impededStopIdsOf);
+
+  @override
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  }) => hasImpedimentOf(_db, routeId, scope: scope, routeStopId: routeStopId);
 
   Future<List<String>> _heldPhotoIds(String executionId) => evidenceIdsOf(
     _db,

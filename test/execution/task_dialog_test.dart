@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:route_monitor/execution/evidence_capture.dart';
 import 'package:route_monitor/execution/execution_providers.dart';
 import 'package:route_monitor/execution/execution_repository.dart';
+import 'package:route_monitor/execution/impossibility_reason_dialog.dart';
 import 'package:route_monitor/execution/location_execution_id.dart';
 import 'package:route_monitor/execution/location_gate.dart';
 import 'package:route_monitor/execution/location_gate_source.dart';
@@ -347,6 +348,40 @@ void main() {
     expect(rows.single.payload['note'], 'porta trancada');
     expect(rows.single.payload['route_stop_id'], 's1');
     expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('a double tap on Sinalizar impossibilidade opens one reason '
+      'dialog and queues one impediment', (tester) async {
+    await progress.upsertInProgress('s1', 'exec-1');
+    await openDialog(tester);
+
+    // Both taps land before the next frame, as a fast double tap does.
+    final button = find.text(AppStrings.routeSignalImpossibilityButton);
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byType(ImpossibilityReasonDialog), findsOneWidget);
+    await tester.tap(find.text(AppStrings.impedimentReasonOther));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.commonConfirm));
+    await tester.pumpAndSettle();
+
+    expect(await rowsOf(PendingOpKind.impediment), hasLength(1));
+    expect(find.byType(ImpossibilityReasonDialog), findsNothing);
+  });
+
+  testWidgets('cancelling the reason lets the worker signal again', (
+    tester,
+  ) async {
+    await progress.upsertInProgress('s1', 'exec-1');
+    await openDialog(tester);
+
+    await signalImpossibleWith(tester, AppStrings.impedimentReasonOther);
+    await tester.tap(find.text(AppStrings.commonCancel));
+    await tester.pumpAndSettle();
+    await signalImpossibleWith(tester, AppStrings.impedimentReasonOther);
+
+    expect(find.byType(ImpossibilityReasonDialog), findsOneWidget);
   });
 
   testWidgets('cancelling the reason writes nothing and keeps the task open', (

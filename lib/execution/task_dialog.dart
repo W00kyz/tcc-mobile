@@ -177,6 +177,11 @@ class _TaskDialogState extends ConsumerState<TaskDialog> {
     text: ref.read(observationDraftProvider(widget.stop.id)),
   );
 
+  /// Set from the first tap on "Sinalizar impossibilidade" until the reason
+  /// dialog closes: a double tap must not open a second reason dialog and
+  /// report the task twice (the repository refuses a duplicate too).
+  bool _signalling = false;
+
   @override
   void dispose() {
     _observation.dispose();
@@ -365,7 +370,7 @@ class _TaskDialogState extends ConsumerState<TaskDialog> {
       foregroundColor: p.brick,
       minimumSize: const Size.fromHeight(48),
     ),
-    onPressed: _signalImpossible,
+    onPressed: _signalling ? null : _signalImpossible,
     child: const Text(AppStrings.routeSignalImpossibilityButton),
   );
 
@@ -421,11 +426,17 @@ class _TaskDialogState extends ConsumerState<TaskDialog> {
 
   /// The reason dialog over this one; a cancel there leaves the task open.
   Future<void> _signalImpossible() async {
+    if (_signalling) return;
+    setState(() => _signalling = true);
     final reason = await showImpossibilityReasonDialog(
       context,
       noteTrimmed: _noteWillBeTrimmed(_observation.text),
     );
-    if (reason == null || !mounted) return;
+    if (!mounted) return;
+    if (reason == null) {
+      setState(() => _signalling = false);
+      return;
+    }
     Navigator.of(context).pop(
       TaskImpossible(
         reason: reason,

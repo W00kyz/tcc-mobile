@@ -130,6 +130,9 @@ class OutboxRowSender {
       reason: payload['reason'] as String,
       note: payload['note'] as String?,
       reportedAt: DateTime.parse(payload['reported_at'] as String),
+      // LEGACY: rows queued before the key existed have none and go out
+      // without it, as they did.
+      idempotencyKey: payload['idempotency_key'] as String?,
     );
     // No serverDate to return: the impediment response is just the created
     // row, and check-in/out already measure the clock offset (Ruling 7). A

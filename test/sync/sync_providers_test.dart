@@ -354,6 +354,7 @@ class _AcceptingExecutionApi implements ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   }) => throw UnimplementedError();
 }
 

@@ -70,6 +70,13 @@ class _FakeLocalWriteStore implements LocalWriteStore {
       throw UnimplementedError();
 
   @override
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  }) => throw UnimplementedError();
+
+  @override
   Future<bool> deletePendingPhoto(String operationId) =>
       throw UnimplementedError();
 

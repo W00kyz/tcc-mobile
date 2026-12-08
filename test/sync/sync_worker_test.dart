@@ -67,6 +67,7 @@ class _FakeExecutionApi implements ExecutionApi {
     String reason,
     String? note,
     DateTime reportedAt,
+    String? idempotencyKey,
   })?
   lastImpediment;
 
@@ -137,6 +138,7 @@ class _FakeExecutionApi implements ExecutionApi {
     required String reason,
     required DateTime reportedAt,
     String? note,
+    String? idempotencyKey,
   }) async {
     log.add('impediment:$scope:$routeStopId');
     lastImpediment = (
@@ -146,6 +148,7 @@ class _FakeExecutionApi implements ExecutionApi {
       reason: reason,
       note: note,
       reportedAt: reportedAt,
+      idempotencyKey: idempotencyKey,
     );
     final error = impedimentError;
     if (error != null) {
@@ -284,6 +287,13 @@ class _FakeLocalWriteStore implements LocalWriteStore {
   @override
   Stream<Set<String>> watchImpededStopIds(String routeId) =>
       throw UnimplementedError();
+
+  @override
+  Future<bool> hasImpediment(
+    String routeId, {
+    required String scope,
+    required String? routeStopId,
+  }) => throw UnimplementedError();
 
   @override
   Future<bool> deletePendingPhoto(String operationId) =>
@@ -1465,6 +1475,7 @@ void main() {
     required DateTime reportedAt,
     String? routeStopId = 'stop-1',
     String scope = 'STOP',
+    String? idempotencyKey,
   }) => {
     'route_id': 'route-R',
     'route_stop_id': routeStopId,
@@ -1472,7 +1483,53 @@ void main() {
     'reason': 'ROOM_LOCKED',
     'note': 'Sala trancada.',
     'reported_at': reportedAt.toIso8601String(),
+    'idempotency_key': ?idempotencyKey,
   };
+
+  test(
+    'an impediment row resends its queued idempotency_key on every attempt',
+    () async {
+      final h = _Harness();
+      // A lost response: the first send never hears back.
+      h.executionApi.impedimentError = _dio(
+        type: DioExceptionType.connectionError,
+      );
+      h.store.seed(
+        'i',
+        kind: PendingOpKind.impediment,
+        createdAt: 1,
+        payload: impedimentPayload(
+          reportedAt: DateTime.utc(2026, 6, 1, 9, 15),
+          idempotencyKey: 'IK',
+        ),
+      );
+
+      await h.worker.syncRoute('route-R');
+      expect(h.executionApi.lastImpediment!.idempotencyKey, 'IK');
+      h.now = h.now.add(const Duration(seconds: 3));
+      await h.worker.syncRoute('route-R');
+
+      expect(h.log, ['impediment:STOP:stop-1', 'impediment:STOP:stop-1']);
+      expect(h.executionApi.lastImpediment!.idempotencyKey, 'IK');
+      expect(h.store.rows['i']!.state, PendingOpState.synced);
+    },
+  );
+
+  test('LEGACY: an impediment row queued without a key goes out with a '
+      'null idempotency_key', () async {
+    final h = _Harness();
+    h.store.seed(
+      'i',
+      kind: PendingOpKind.impediment,
+      createdAt: 1,
+      payload: impedimentPayload(reportedAt: DateTime.utc(2026, 6, 1, 9, 15)),
+    );
+
+    await h.worker.syncRoute('route-R');
+
+    expect(h.store.rows['i']!.state, PendingOpState.synced);
+    expect(h.executionApi.lastImpediment!.idempotencyKey, isNull);
+  });
 
   test(
     'an impediment row dispatches via ExecutionApi.reportImpediment with the '
